@@ -442,6 +442,7 @@ function onDateChange() { if (currentTab === 'arbitrage') renderArbitrageTab(); 
 function onMonthChange() { if (currentTab === 'surplus') updateSurplusDashboard(); else updateMonthlyDashboard(); dqUpdateBar(); }
 
 function updateStatusBadge() {
+    if (typeof updateMcpSrcNote === 'function') updateMcpSrcNote();
     const badge = document.getElementById('dataStatusBadge');
     const textEl = document.getElementById('dataStatusText');
     if (!badge || !textEl) return;
@@ -469,6 +470,21 @@ function updateStatusBadge() {
     if (sh) sh.innerText = isPending ? t.pillPendingShort : t.pillCompleteShort;
     if (lg) lg.innerText = text;
     badge.title = text;
+}
+
+// Εφεδρική πηγή τιμών MCP (D100): όταν η επιλεγμένη ημέρα έχει τιμές από τον ΑΔΜΗΕ και όχι από το ENTSO-E
+function updateMcpSrcNote() {
+    const notes = document.querySelectorAll('.mcp-src-note');
+    if (!notes.length) return;
+    let txt = '';
+    try {
+        if (currentTab === 'daily' || currentTab === 'arbitrage') {
+            const date = document.getElementById('dateSelect').value;
+            const row = getMcpData().find(r => String(r["Ημερομηνία"] || r["date"] || '').substring(0, 10) === date);
+            if (row && row["Πηγή"] === "ΑΔΜΗΕ") txt = i18n[currentLang].mcpSrcAdmie || '';
+        }
+    } catch (e) { /* παλιό αρχείο δεδομένων χωρίς πεδίο πηγής: καμία σημείωση */ }
+    notes.forEach(n => { n.textContent = txt; n.classList.toggle('hidden', !txt); });
 }
 
 // ==========================================

@@ -112,7 +112,7 @@ const i18n = {
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="all" style="scroll-margin-top:8px">Όλες οι καρτέλες</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
                 <li><strong class="text-slate-200">Εύρος:</strong> αφορά αποκλειστικά τις μονάδες BESS που είναι συνδεδεμένες στο Σύστημα Μεταφοράς (ΑΔΜΗΕ) και εμφανίζονται στα αρχεία του. Για το Δίκτυο Διανομής (ΔΕΔΔΗΕ) και για συστήματα πίσω από τον μετρητή δεν υπάρχουν δεδομένα, άρα δεν αποτυπώνονται. Τα μεγέθη του dashboard, και η ισχύς και η ενέργεια των μονάδων ΑΔΜΗΕ, δεν είναι το σύνολο της αποθήκευσης της χώρας.</li>
-                <li><strong class="text-slate-200">Πηγές:</strong> ΑΔΜΗΕ ISP (προγραμματισμός), ΑΔΜΗΕ System Realization SCADA (πραγματική λειτουργία, με στοιχεία που ο ΑΔΜΗΕ χαρακτηρίζει μη πιστοποιημένα) και ENTSO-E (τιμές Αγοράς Επόμενης Ημέρας, MCP).</li>
+                <li><strong class="text-slate-200">Πηγές:</strong> ΑΔΜΗΕ ISP (προγραμματισμός), ΑΔΜΗΕ System Realization SCADA (πραγματική λειτουργία, με στοιχεία που ο ΑΔΜΗΕ χαρακτηρίζει μη πιστοποιημένα) και ENTSO-E (τιμές Αγοράς Επόμενης Ημέρας, MCP). Όταν το ENTSO-E δεν έχει πλήρη ημέρα, οι ώρες της παίρνονται από τον ΑΔΜΗΕ (μόνο αν υπάρχουν και οι 24, με σχετική σημείωση στη σελίδα) και αντικαθίστανται αυτόματα μόλις το ENTSO-E τις δημοσιεύσει.</li>
                 <li><strong class="text-slate-200">Ενημέρωση:</strong> καθημερινά το πρωί. Οι τελευταίες 5 ημέρες ελέγχονται ξανά, ώστε να πιάνονται καθυστερημένες δημοσιεύσεις και διορθώσεις.</li>
                 <li><strong class="text-slate-200">Διαθεσιμότητα:</strong> ISP και MCP από 1/6/2026. SCADA για τις μονάδες BESS από 18/6/2026 (πριν από αυτή την ημερομηνία δεν υπάρχουν μετρήσεις). SCADA για την άντληση από 1/6/2026.</li>
                 <li><strong class="text-slate-200">Ώρες και τιμές:</strong> η αγορά (MCP, ISP) χρησιμοποιεί την ώρα CET, ενώ το SCADA την ελληνική ώρα (μία ώρα μπροστά). Η αγορά λειτουργεί με 15λεπτα και η τιμή κάθε ώρας είναι ο μέσος όρος των τεσσάρων τετάρτων.</li>
@@ -201,6 +201,7 @@ const i18n = {
         kpiLabelDisplaced: "Μηνιαία υποκατάσταση",
         surplusStackedTitle: "Ημερήσιο πλεόνασμα και απορρόφηση από την ευελιξία (MWh)",
         surplusStackedSub: "Απόλυτες τιμές. Πορτοκαλί και μπλε: φόρτιση BESS και άντλησης στις ώρες που το ISP δείχνει πλεόνασμα. Γκρι: φόρτιση εκτός αυτών των ωρών (arbitrage), που δεν μετράει ως απορρόφηση πλεονάσματος.",
+        mcpSrcAdmie: "Οι τιμές MCP αυτής της ημέρας προέρχονται από τον ΑΔΜΗΕ (εφεδρική πηγή), γιατί το ENTSO-E δεν είχε πλήρη δεδομένα. Θα αντικατασταθούν αυτόματα όταν γίνουν διαθέσιμες στο ENTSO-E.",
         surplusBadgeTip: "Το ποσοστό απορρόφησης υπολογίζεται επί του θεωρητικού αρχικού πλεονάσματος (υπολειπόμενο πλεόνασμα + BESS + άντληση σε ώρες πλεονάσματος). Η φόρτιση εκτός αυτών των ωρών (γκρι) δεν περιλαμβάνεται.",
         surplusCumulativeTitle: "Αθροιστική εξέλιξη ευελιξίας (BESS και άντληση έναντι πλεονάσματος)",
         surplusCumulativeSub: "Σύγκριση της αθροιστικής φόρτισης SCADA σε ώρες πλεονάσματος (μπαταρίες και αντλησιοταμίευση) με το αθροιστικό υπολειπόμενο πλεόνασμα του ISP. Η γκρι διακεκομμένη δείχνει την αθροιστική φόρτιση εκτός ωρών πλεονάσματος (arbitrage).",
@@ -445,7 +446,7 @@ const i18n = {
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="all" style="scroll-margin-top:8px">All tabs</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
                 <li><strong class="text-slate-200">Scope:</strong> refers exclusively to BESS units connected to the Transmission System (IPTO/ADMIE) that appear in its files. There are no data for the Distribution Network (HEDNO) or for behind-the-meter systems, so they are not shown. The figures of the dashboard, including the power and energy of the IPTO units, are not the total storage of the country.</li>
-                <li><strong class="text-slate-200">Sources:</strong> IPTO/ADMIE ISP (scheduling), IPTO/ADMIE System Realization SCADA (actual operation, data that IPTO labels as uncertified) and ENTSO-E (Day-Ahead prices, MCP).</li>
+                <li><strong class="text-slate-200">Sources:</strong> IPTO/ADMIE ISP (scheduling), IPTO/ADMIE System Realization SCADA (actual operation, data that IPTO labels as uncertified) and ENTSO-E (Day-Ahead prices, MCP). When ENTSO-E has no complete day, its hours are taken from IPTO/ADMIE (only if all 24 are present, with a note on the page) and are replaced automatically once ENTSO-E publishes them.</li>
                 <li><strong class="text-slate-200">Updates:</strong> daily in the morning. The last 5 days are re-checked to catch late publications and corrections.</li>
                 <li><strong class="text-slate-200">Availability:</strong> ISP and MCP from 1/6/2026. SCADA for BESS units from 18/6/2026 (no measurements exist before that date). SCADA for pumping (PUMP) from 1/6/2026.</li>
                 <li><strong class="text-slate-200">Hours and prices:</strong> the market (MCP, ISP) uses CET, while SCADA uses Greek local time (one hour ahead). The market runs on 15-minute intervals and each hourly price is the average of its four quarters.</li>
@@ -534,6 +535,7 @@ const i18n = {
         kpiLabelDisplaced: "Monthly displaced",
         surplusStackedTitle: "Daily Energy Surplus & Flexibility Absorption (MWh)",
         surplusStackedSub: "Absolute values. Orange/blue: BESS/PUMP charging in the hours where the ISP shows surplus. Grey: charging outside those hours (arbitrage), not counted as surplus absorption.",
+        mcpSrcAdmie: "MCP prices for this day come from IPTO/ADMIE (fallback source), because ENTSO-E had no complete data. They are replaced automatically once ENTSO-E publishes them.",
         surplusBadgeTip: "Absorption % is calculated on the Theoretical Initial Surplus (ISP Surplus + BESS + PUMP in surplus hours). Charging outside those hours (grey) is excluded.",
         surplusCumulativeTitle: "Cumulative Flexibility Evolution (BESS & PUMP vs Surplus)",
         surplusCumulativeSub: "Comparison of cumulative SCADA charging in surplus hours (Batteries + Pumped Hydro) vs cumulative residual ISP Surplus. The dashed grey line shows cumulative charging outside surplus hours (arbitrage).",

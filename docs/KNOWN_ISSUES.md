@@ -43,3 +43,7 @@ Rules that every hub page should follow; checked in each repository during the h
 |---|---|---|
 | C01 | **Main title** is the dashboard's name: a capital on every word except articles and conjunctions; **everything else** in Greek has a capital on the first word only | **BESS ✓ (batch 8, D32, D33)** |
 | C02 | **No all-caps labels.** Captions are written normally, small and grey; numbers carry the colour and weight; units are never uppercased | **BESS ✓ (batch 8, D32)** |
+
+## ENTSO-E gap on 20-21 Nov 2026 (2 Dec 2026)
+
+ENTSO-E has no day-ahead prices for these two days (the live repo has the same gap). Until the ADMIE backup (D100) fills them, the avoided-curtailment and hourly-profile figures skip those days. After the batch, run the workflow once with START_DATE=2026-11-20 and END_DATE=2026-11-21; the rows get `"Πηγή": "ΑΔΜΗΕ"`. Open check: the first real run is the first time this repo reads the ADMIE endpoint (the sandbox cannot reach it), so read the log of that run.

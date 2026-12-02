@@ -51,7 +51,7 @@ The four tabs were opened in a real Chromium at 360 px (Greek and English) and m
 - Revisits cost 183 bytes instead of 104 KB (D53)
 - `scripts/data_size.py` measures the file and tells how far the limit is
 
-**Trigger:** gzip above 250 KB, or more than 5 s to the first chart on Slow 4G. At the pace of today's data this is about 190 days away, sooner if the number of units grows faster.
+**Trigger:** gzip above 250 KB, or more than 5 s to the first chart on Slow 4G. Measured on 2 Dec 2026: about 138 days away at today's pace (mid-April 2027), sooner if the number of units grows; plan the split for March 2027.
 
 **Plan when the trigger is reached** (not started): every view of the page is one day or one month, so the history can be cut by month.
 1. `data/index.json`: the list of days with their completeness flag, the units and the last update (a few KB).

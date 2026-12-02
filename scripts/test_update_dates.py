@@ -30,7 +30,7 @@ def run_main(start, end):
          mock.patch.object(U, "load_existing_data", lambda: {k: [] for k in U.DB_KEYS}), \
          mock.patch.object(U, "fetch_admie_excel", lambda *a, **k: seen.append(a[0]) or None), \
          mock.patch.object(U, "process_isp", lambda *a, **k: None), mock.patch.object(U, "process_scada", lambda *a, **k: None), \
-         mock.patch.object(U, "fetch_entsoe", lambda *a, **k: None), mock.patch.object(U, "save_data", lambda *a, **k: None), \
+         mock.patch.object(U, "fetch_entsoe", lambda *a, **k: False), mock.patch.object(U, "fetch_admie_mcp", lambda *a, **k: False), mock.patch.object(U, "save_data", lambda *a, **k: None), \
          mock.patch.object(U, "write_meta", lambda *a, **k: None), mock.patch.object(capacity, "write", lambda *a, **k: {"units": []}):
         buf = io.StringIO()
         with redirect_stdout(buf):

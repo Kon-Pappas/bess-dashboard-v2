@@ -16,6 +16,13 @@ ENTSOE_TOKEN = os.environ.get("ENTSOE_TOKEN")
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
 DAYS_TO_FETCH = 5
 
+# Εφεδρική πηγή τιμών MCP όταν το ENTSO-E δεν έχει (ή έχει ελλιπή) δεδομένα: το ίδιο endpoint του ΑΔΜΗΕ
+# με το live-greekpower (iptoanalytics, dayaheadmarket). Δεκτό μόνο όταν υπάρχουν ΟΛΕΣ οι ώρες της ημέρας (D100).
+IPTO_DAM = ("https://iptoanalytics-api.admie.gr/iptoanalytics/api/ipto?endpoint=https:%2F%2Fmarket-public-api.admie.gr"
+            "%2Frestws%2Fportal%2Fdayaheadmarket%2F{d}")
+MCP_SRC_KEY = "Πηγή"        # στη γραμμή mcpHourly: λείπει όταν η πηγή είναι το ENTSO-E
+MCP_SRC_ADMIE = "ΑΔΜΗΕ"
+
 # Η ημέρα παράδοσης της Αγοράς Επόμενης Ημέρας (EnEx / market coupling) ορίζεται σε ώρα CET/CEST (Βρυξέλλες)
 MARKET_TZ = ZoneInfo("Europe/Brussels")
 UTC = timezone.utc
@@ -451,11 +458,12 @@ def parse_entsoe_xml(xml_text, start_utc, n_hours):
 
 
 def fetch_entsoe(date_str, db):
+    """Επιστρέφει True μόνο όταν αποθηκεύτηκε πλήρης ημέρα από το ENTSO-E."""
     print(f"[{date_str}] Ξεκινάει η λήψη ENTSO-E...")
 
     if not ENTSOE_TOKEN:
         print(f"[{date_str}] ❌ ΔΕΝ βρέθηκε το ENTSOE_TOKEN!")
-        return
+        return False
 
     start_utc, end_utc, n_hours = day_window_utc(date_str)
     url = (
@@ -467,28 +475,109 @@ def fetch_entsoe(date_str, db):
     res = http_get(url, timeout=90)
     if res is None or not res.ok:
         print(f"[{date_str}] ❌ Αποτυχία λήψης ENTSO-E.")
-        return
+        return False
     if "<Reason>" in res.text:
         print(f"[{date_str}] ⚠ Το ENTSO-E δεν έχει (ακόμα) δεδομένα για αυτή την ημέρα.")
-        return
+        return False
 
     try:
         hourly = parse_entsoe_xml(res.text, start_utc, n_hours)
     except Exception as e:
         print(f"[{date_str}] ❌ Σφάλμα parsing ENTSO-E ({type(e).__name__}): {e}")
-        return
+        return False
 
     missing = [h + 1 for h, v in enumerate(hourly) if v is None]
     if missing:
         # Δεν αντικαθιστούμε καλά δεδομένα με ελλιπή. Το επόμενο τρέξιμο θα ξαναδοκιμάσει.
         print(f"[{date_str}] ⚠ Ελλιπείς ώρες {missing} - δεν αποθηκεύτηκε.")
-        return
+        return False
 
-    mcp_entry = {"Ημερομηνία": date_str}
-    for h in range(1, max(24, n_hours) + 1):
-        mcp_entry[f"{h}:00"] = hourly[h - 1] if h <= n_hours else None
-    db["mcpHourly"] = _replace_date(db["mcpHourly"], date_str) + [mcp_entry]
+    # Το ENTSO-E υπερισχύει: η γραμμή δεν έχει πεδίο πηγής και αντικαθιστά τυχόν παλιά γραμμή ΑΔΜΗΕ.
+    db["mcpHourly"] = _replace_date(db["mcpHourly"], date_str) + [_mcp_entry(date_str, hourly, n_hours)]
     print(f"[{date_str}] ✔ Επιτυχία ENTSO-E! Αποθηκεύτηκαν {n_hours}/{n_hours} ωριαίες τιμές.")
+    return True
+
+
+def _mcp_entry(date_str, hourly, n_hours, source=None):
+    entry = {"Ημερομηνία": date_str}
+    for h in range(1, max(24, n_hours) + 1):
+        entry[f"{h}:00"] = hourly[h - 1] if h <= n_hours else None
+    if source:
+        entry[MCP_SRC_KEY] = source
+    return entry
+
+
+# ---------------------------------------------------------------------------
+# Εφεδρική πηγή MCP: ΑΔΜΗΕ (D100)
+# ---------------------------------------------------------------------------
+def greek_slot(t_utc):
+    """(ημέρα Ελλάδας YYYYMMDD, ώρα 1…25) για τη στιγμή t_utc (naive UTC): η ώρα h της ημέρας Ελλάδας είναι
+    το διάστημα που ΛΗΓΕΙ στις h:00. Όπως στο live-greekpower."""
+    t = t_utc.replace(tzinfo=UTC).astimezone(ATHENS)
+    midnight = datetime(t.year, t.month, t.day, tzinfo=ATHENS).astimezone(UTC)
+    return t.strftime("%Y%m%d"), int((t.astimezone(UTC) - midnight).total_seconds() // 3600) + 1
+
+
+def admie_day_prices(date8, cache):
+    """{ώρα Ελλάδας: τιμή} για την ημέρα Ελλάδας date8 από τον ΑΔΜΗΕ. Κενό dict όταν δεν υπάρχει/αποτύχει."""
+    if date8 in cache:
+        return cache[date8]
+    out = {}
+    res = http_get(IPTO_DAM.format(d=date8), retries=2, timeout=30)
+    if res is not None and res.ok:
+        try:
+            for it in res.json().get("items", []):
+                v = to_num(it.get("value"))
+                if it.get("country") == "GR" and it.get("hr") is not None and v is not None:
+                    out.setdefault(int(it["hr"]), v)
+        except (ValueError, TypeError, AttributeError) as e:
+            print(f"   ⚠ ΑΔΜΗΕ dayaheadmarket {date8}: μη αναγνώσιμη απάντηση ({type(e).__name__})")
+    cache[date8] = out
+    return out
+
+
+def admie_market_day_hourly(date_str, cache):
+    """Ωριαίες τιμές της ΗΜΕΡΑΣ ΑΓΟΡΑΣ date_str (CET/CEST 00–24 = 01:00–01:00 ώρα Ελλάδας) από τον ΑΔΜΗΕ.
+    Επιστρέφει (λίστα n_hours, n_hours) ή (None, n_hours) αν λείπει έστω και μία ώρα."""
+    start_utc, _end, n_hours = day_window_utc(date_str)
+    hourly = []
+    for k in range(n_hours):
+        gd, hr = greek_slot(start_utc + timedelta(hours=k))
+        hourly.append(admie_day_prices(gd, cache).get(hr))
+    if any(v is None for v in hourly):
+        return None, n_hours
+    return hourly, n_hours
+
+
+def fetch_admie_mcp(date_str, db, cache):
+    """Εφεδρική λήψη MCP από ΑΔΜΗΕ. Δεν πειράζει ημέρα που έχει ήδη τιμές ENTSO-E. Μόνο πλήρης ημέρα (D100)."""
+    existing = next((r for r in db["mcpHourly"] if str(r.get("Ημερομηνία", ""))[:10] == date_str), None)
+    if existing is not None and existing.get(MCP_SRC_KEY) != MCP_SRC_ADMIE:
+        return False
+    hourly, n_hours = admie_market_day_hourly(date_str, cache)
+    if hourly is None:
+        print(f"[{date_str}] ⚠ Εφεδρική πηγή ΑΔΜΗΕ: ελλιπείς ώρες - δεν αποθηκεύτηκε.")
+        return False
+    db["mcpHourly"] = _replace_date(db["mcpHourly"], date_str) + [_mcp_entry(date_str, hourly, n_hours, MCP_SRC_ADMIE)]
+    print(f"[{date_str}] ✔ Εφεδρική πηγή ΑΔΜΗΕ: αποθηκεύτηκαν {n_hours}/{n_hours} ωριαίες τιμές (το ENTSO-E δεν είχε πλήρη ημέρα).")
+    return True
+
+
+def compare_admie_entsoe(date_str, db, cache):
+    """Μόνο ενημερωτικό (δεν γράφει τίποτα): για ημέρα με τιμές ENTSO-E, πόσο διαφέρει ο ΑΔΜΗΕ την ίδια ημέρα.
+    Δείχνει στο log αν οι ώρες ταιριάζουν και πόσο στρογγυλεύει ο ΑΔΜΗΕ. Δεν πρέπει ποτέ να χαλά το τρέξιμο."""
+    try:
+        row = next((r for r in db["mcpHourly"] if str(r.get("Ημερομηνία", ""))[:10] == date_str), None)
+        if row is None or row.get(MCP_SRC_KEY) == MCP_SRC_ADMIE:
+            return
+        admie, n_hours = admie_market_day_hourly(date_str, cache)
+        if admie is None:
+            print(f"[{date_str}] ℹ Έλεγχος ΑΔΜΗΕ↔ENTSO-E: ο ΑΔΜΗΕ δεν έχει πλήρη ημέρα.")
+            return
+        diffs = [abs(admie[h] - float(row[f"{h + 1}:00"])) for h in range(n_hours)]
+        print(f"[{date_str}] ℹ Έλεγχος ΑΔΜΗΕ↔ENTSO-E: μέγιστη διαφορά {max(diffs):.2f} €/MWh, μέση {sum(diffs) / n_hours:.2f} ({n_hours} ώρες).")
+    except Exception as e:
+        print(f"[{date_str}] ℹ Έλεγχος ΑΔΜΗΕ↔ENTSO-E: παραλείφθηκε ({type(e).__name__}).")
 
 
 # ---------------------------------------------------------------------------
@@ -554,6 +643,7 @@ def main():
         for i in range(DAYS_TO_FETCH - 1, -1, -1):
             target_dates.append((today - timedelta(days=i)).strftime("%Y-%m-%d"))
 
+    admie_cache = {}   # ημέρα Ελλάδας -> {ώρα: τιμή ΑΔΜΗΕ}, μία αίτηση ανά ημέρα
     for target_date in target_dates:
         print(f"\n--- Επεξεργασία: {target_date} ---")
 
@@ -566,7 +656,10 @@ def main():
         if df_scada is None:
             print("   ℹ SCADA: δεν βρέθηκε/διαβάστηκε αρχείο.")
         process_scada(df_scada, target_date, db)
-        fetch_entsoe(target_date, db)
+        if fetch_entsoe(target_date, db):
+            compare_admie_entsoe(target_date, db, admie_cache)
+        else:
+            fetch_admie_mcp(target_date, db, admie_cache)   # εφεδρική πηγή (D100)
 
         # Ευγένεια προς τους servers σε μαζικό backfill (αποφυγή rate limits / ban)
         time.sleep(float(os.environ.get("DAY_DELAY_SECONDS", "2")))
