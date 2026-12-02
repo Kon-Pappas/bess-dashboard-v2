@@ -726,6 +726,7 @@ function setLang(lang) {
     const loadIds = { loadTitle: L.title, loadGroup1: L.g1, loadGroup2: L.g2, loadReady: L.ready };
     Object.entries(loadIds).forEach(([id, txt]) => { const el = document.getElementById(id); if (el) el.textContent = txt; });
     document.querySelectorAll('.load-row').forEach(r => { const lb = r.querySelector('[data-load-label]'); if (lb) lb.textContent = stepText[r.dataset.step] || ''; });
+    const lc = document.getElementById('loadCard'); if (lc) lc.classList.remove('kp-pre');   // κείμενα έτοιμα: δείξε την κάρτα
     
     setT('mainTitle', t.title);
     document.title = t.title;
@@ -785,7 +786,7 @@ function setLang(lang) {
 
     setT('surplusStackedTitle', t.surplusStackedTitle);
     setT('surplusStackedSub', t.surplusStackedSub);
-    document.getElementById('surplusBadge').title = t.surplusBadgeTip;
+    setT('surplusStackedNote', t.surplusBadgeTip);
     setT('surplusCumulativeTitle', t.surplusCumulativeTitle);
     setT('surplusCumulativeSub', t.surplusCumulativeSub);
 

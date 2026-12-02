@@ -1117,8 +1117,8 @@ function renderSurplusHourlyProfile() {
         data: {
             labels: labels,
             datasets: [
-                { type: 'bar', label: L('lblBessCharge', 'BESS Charge (SCADA)'), data: bessAvg, backgroundColor: COLORS.charge, stack: 'flex', yAxisID: 'y', order: 3 },
                 { type: 'bar', label: L('lblPumpCharge', 'PUMP Charge (SCADA)'), data: pumpAvg, backgroundColor: COLORS.pump, stack: 'flex', yAxisID: 'y', order: 3 },
+                { type: 'bar', label: L('lblBessCharge', 'BESS Charge (SCADA)'), data: bessAvg, backgroundColor: COLORS.charge, stack: 'flex', yAxisID: 'y', order: 3 },
                 { type: 'line', label: L('lblResidual', 'Residual Surplus (ISP)'), data: surpAvg, borderColor: COLORS.residual, backgroundColor: rgba(COLORS.residual, 0.15), fill: true, tension: 0.25, pointRadius: 2, yAxisID: 'y', order: 1 },
                 { type: 'line', label: (lang === 'el' ? 'Τιμή MCP (€/MWh)' : 'MCP Price (€/MWh)'), data: mcpAvg, borderColor: COLORS.mcp, borderDash: [5, 4], borderWidth: 2, pointRadius: 0, tension: 0.2, yAxisID: 'y2', order: 2 },
                 { type: 'line', label: (lang === 'el' ? 'Όριο 5 €/MWh' : '€5/MWh threshold'), data: new Array(24).fill(CURTAILMENT_PRICE_THRESHOLD), borderColor: rgba(COLORS.mcpThreshold, 0.7), borderDash: [2, 3], borderWidth: 1, pointRadius: 0, yAxisID: 'y2', order: 2 }
@@ -1162,8 +1162,8 @@ function renderSurplusCharts(labels, dailyBess, dailyPump, dailySurplus, cumBess
         data: {
             labels: labels,
             datasets: [
-                { label: (lang === 'el') ? 'Φόρτιση BESS σε ώρες πλεονάσματος' : 'BESS Charge in surplus hours', data: dailyBess, backgroundColor: COLORS.charge, stack: 'Stack 0' },
                 { label: (lang === 'el') ? 'Φόρτιση άντλησης σε ώρες πλεονάσματος' : 'PUMP Charge in surplus hours', data: dailyPump, backgroundColor: COLORS.pump, stack: 'Stack 0' },
+                { label: (lang === 'el') ? 'Φόρτιση BESS σε ώρες πλεονάσματος' : 'BESS Charge in surplus hours', data: dailyBess, backgroundColor: COLORS.charge, stack: 'Stack 0' },
                 { label: L('lblResidual', 'Residual Surplus (ISP)'), data: dailySurplus, backgroundColor: COLORS.residual, stack: 'Stack 0' },
                 { label: (lang === 'el') ? 'Φόρτιση εκτός ωρών πλεονάσματος (arbitrage)' : 'Charging outside surplus hours (arbitrage)', data: dailyOut, backgroundColor: COLORS.offSurplus, stack: 'Stack 0' }
             ]
@@ -1189,8 +1189,8 @@ function renderSurplusCharts(labels, dailyBess, dailyPump, dailySurplus, cumBess
         data: {
             labels: labels,
             datasets: [
-                { label: L('lblCumBess', 'Cum. BESS Charge'), data: cumBess, borderColor: COLORS.charge, backgroundColor: rgba(COLORS.charge, 0.1), fill: true, tension: 0.3 },
                 { label: L('lblCumPump', 'Cum. PUMP Charge'), data: cumPump, borderColor: COLORS.pump, backgroundColor: rgba(COLORS.pump, 0.1), fill: true, tension: 0.3 },
+                { label: L('lblCumBess', 'Cum. BESS Charge'), data: cumBess, borderColor: COLORS.charge, backgroundColor: rgba(COLORS.charge, 0.1), fill: true, tension: 0.3 },
                 { label: L('lblCumResidual', 'Cum. Residual Surplus'), data: cumSurplus, borderColor: COLORS.residual, backgroundColor: 'transparent', fill: false, tension: 0.3 },
                 { label: L('lblCumOut', 'Cum. charging outside surplus hours (arbitrage)'), data: cumOut, borderColor: COLORS.offSurplus, backgroundColor: 'transparent', borderDash: [6, 4], fill: false, tension: 0.3 }
             ]

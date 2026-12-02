@@ -14,6 +14,10 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
     <style>
+        /* Οθόνη φόρτωσης: η κάρτα φαίνεται μόνο όταν γεμίσουν τα κείμενά της στη γλώσσα του επισκέπτη (data.js),
+           ώστε να μην αλλάζει μέγεθος και γλώσσα μετά το πρώτο καρέ. Αν το data.js αργήσει πάνω από 2,5 s, εμφανίζεται έτσι κι αλλιώς. */
+        #loading-overlay .kp-pre { visibility: hidden; animation: kpShowCard 0s 2.5s forwards; }
+        @keyframes kpShowCard { to { visibility: visible; } }
         /* Λιγότερη κίνηση: μόνο στην οθόνη φόρτωσης (D03). Οι χρόνοι ρυθμίζονται και στο dashboard.js. */
         @media (prefers-reduced-motion: reduce) { #loading-overlay *, #loading-overlay *::before, #loading-overlay *::after { transition: none !important; animation: none !important; } }
     </style>
@@ -23,7 +27,7 @@
     <!-- Loading overlay (D03, όπως live-greekpower D47 / Flows): όλα τα βήματα ορατά από την αρχή, αχνά·
          κάθε βήμα «ανάβει», κάνει τη δουλειά του και ΜΕΤΑ η μπάρα γεμίζει ομαλά. Το 1ο ακολουθεί την πραγματική λήψη. -->
     <div id="loading-overlay" class="fixed inset-0 z-[9999] bg-slate-900/95 backdrop-blur-sm flex flex-col items-center justify-center transition-opacity duration-500 px-4">
-        <div class="w-full max-w-sm bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl p-5 flex flex-col gap-4">
+        <div id="loadCard" class="kp-pre w-full max-w-sm bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl p-5 flex flex-col gap-4">
             <div class="flex items-center gap-3 mb-1 border-b border-slate-700/50 pb-3">
                 <div class="w-5 h-5 border-2 border-slate-600 border-t-acc-400 rounded-full animate-spin" id="mainSpinner"></div>
                 <h2 class="text-white text-base font-bold tracking-wide" id="loadTitle">System Initialization</h2>
@@ -76,13 +80,6 @@
         </div>
     </div>
 
-    <!-- BREADCRUMB -->
-    <div class="max-w-7xl mx-auto w-full mb-4">
-        <a href="https://kon-pappas.github.io/" class="flex items-center text-xs text-slate-400 hover:text-acc-300 transition-colors group w-max">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mr-1.5 opacity-70 group-hover:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
-            <span>Greek Energy Hub</span>
-        </a>
-    </div>
 
     <div class="max-w-7xl mx-auto space-y-3 md:space-y-6 w-full">
         
@@ -92,6 +89,10 @@
                 
                 <!-- Τίτλος & Πληροφορίες -->
                 <div>
+        <a href="https://kon-pappas.github.io/" class="flex items-center text-xs text-slate-400 hover:text-acc-300 transition-colors group w-max mb-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mr-1.5 opacity-70 group-hover:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+            <span>Greek Energy Hub</span>
+        </a>
                     <div class="flex items-center gap-3">
                         <h1 class="text-3xl font-bold text-acc-400" id="mainTitle">Greek BESS Market Analytics</h1>
                     </div>
@@ -366,7 +367,6 @@
             <div class="bg-slate-800/40 p-6 rounded-xl border border-slate-700 mt-4">
                 <div class="flex items-center gap-2 mb-1">
                     <h2 class="text-lg font-semibold text-slate-200" id="surplusStackedTitle">Daily Energy Surplus & Flexibility Absorption (MWh)</h2>
-                    <span class="cursor-help text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded-full border border-slate-700 hover:border-acc-500 transition" id="surplusBadge" title="">[?]</span>
                 </div>
                 <p class="text-xs text-slate-400 mb-4" id="surplusStackedSub">Absolute values. Days with no red bar (Surplus = 0) indicate purely market-driven arbitrage charging.</p>
                 
@@ -376,6 +376,7 @@
                     </label></div>
                 <div id="surplusKpiGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"></div>
                 <div class="relative h-96"><canvas id="surplusStackedChart"></canvas></div>
+                <p id="surplusStackedNote" class="text-[11px] text-slate-500 mt-3"></p>
             </div>
 
             <div class="bg-slate-800/40 p-6 rounded-xl border border-slate-700">
