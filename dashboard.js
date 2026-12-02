@@ -2068,6 +2068,39 @@ function scrollToTop() {
     update();
 })();
 
+// ==========================================
+// H09: ΕΠΑΝΑΦΟΡΤΩΣΗ ΔΕΔΟΜΕΝΩΝ ΟΤΑΝ Η ΣΕΛΙΔΑ ΕΠΙΣΤΡΕΦΕΙ ΑΠΟ ΤΟ ΠΑΡΑΣΚΗΝΙΟ (D103)
+// Τα δεδομένα κατεβαίνουν στο boot() και μετά δεν ξαναρωτάμε τον server. Μια καρτέλα που μένει ανοιχτή (ή παγωμένη στο κινητό)
+// θα έδειχνε τα χθεσινά δεδομένα και μια «Επόμενη ενημέρωση» που έχει ήδη περάσει. Εδώ: όταν η καρτέλα ξαναγίνεται ορατή
+// (και κάθε 15 λεπτά όσο είναι ορατή) κατεβαίνει μόνο το μικρό meta.json· αν το «fetched» είναι νεότερο, κατεβαίνουν τα
+// υπόλοιπα και ξαναζωγραφίζεται το ενεργό tab. Η επιλογή ημέρας/μήνα, το tab και ο διακόπτης ποιότητας μένουν όπως ήταν.
+// Αποτυχία (δίκτυο, αρχείο) = σιωπηλά τα παλιά δεδομένα. Χωρίς μήνυμα στον επισκέπτη: αλλάζει μόνο η ώρα στην κεφαλίδα.
+// ==========================================
+const FRESH_CHECK_MS = 15 * 60 * 1000;
+let bootDone = false, lastFreshCheck = Date.now(), freshBusy = false;
+async function refreshIfNewer() {
+    if (!bootDone || freshBusy || Date.now() - lastFreshCheck < FRESH_CHECK_MS) return;
+    freshBusy = true; lastFreshCheck = Date.now();
+    try {
+        const meta = await getJSON('data/meta.json', true);
+        const cur = metaData && metaData.fetched ? Date.parse(metaData.fetched) : 0;
+        if (!meta || !meta.fetched || !(Date.parse(meta.fetched) > cur)) return;          // τίποτα νεότερο
+        const [json, capJson] = await Promise.all([getJSON(API_URL, true), getJSON('data/capacity.json', true).catch(() => null)]);
+        if (!json || !Array.isArray(json.isp) || json.isp.length === 0) return;
+        const wasDq = dqOn;
+        dqOn = false; dqOriginal = null; dqFiltered = null; unitRegistryCache = null;   // τα αντίγραφα του διακόπτη ποιότητας ξαναχτίζονται από τα νέα δεδομένα
+        applyData(json);
+        if (capJson) applyCapacity(capJson);
+        metaData = meta;
+        updateHeader();
+        fillPickers();                                                                   // κρατά την επιλεγμένη ημέρα/μήνα, προσθέτει τις νέες
+        if (wasDq) dqSet(true); else switchTab(currentTab);
+    } catch (e) { console.warn('H09 refresh', e); } finally { freshBusy = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshIfNewer(); });
+window.addEventListener('pageshow', (ev) => { if (ev.persisted) refreshIfNewer(); });
+setInterval(() => { if (document.visibilityState === 'visible') refreshIfNewer(); }, FRESH_CHECK_MS);
+
 async function boot() {
     applyChartDefaults();
     // Γλώσσα (kp_lang) και κουμπιά GR | EN
@@ -2108,6 +2141,7 @@ async function boot() {
         const ov = document.getElementById('loading-overlay');
         ov.classList.add('opacity-0');
         setTimeout(() => { ov.style.display = 'none'; }, 500);
+        bootDone = true; lastFreshCheck = Date.now();
     } catch (err) { loadFailed(err); }
 }
 
