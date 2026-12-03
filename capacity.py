@@ -44,6 +44,13 @@ CLASS_TOL = 0.1                 # ώρες ανοχής στην κατηγορ�
 MIN_CLASS_H = 1.9
 PAUSE_DAYS = 7                  # ημέρες χωρίς καμία ώρα δραστηριότητας → «χωρίς δραστηριότητα»
 PAUSE_MIN_ACTIVE = 5            # η μονάδα πρέπει να είχε ≥ 5 ενεργές ημέρες στις 14 πριν
+MEANINGFUL_SHARE = 0.25         # «ουσιαστική» ημέρα: max(φόρτιση, αποφόρτιση) της ημέρας ≥ 25% της ενέργειας κύκλου της μονάδας (D104)
+PAUSE_MIN_DAYS = 3              # ελάχιστο όριο στάσης· το όριο της μονάδας = max(3, η μεγαλύτερη προηγούμενη στάση της στις τελευταίες 60 ημέρες)
+PAUSE_HISTORY_DAYS = 60
+WATCH_EXIT_DAYS = 3             # «σε επιτήρηση» μέχρι 3 συνεχόμενες ουσιαστικές ημέρες
+WATCH_LOOKBACK = 14             # στάση ≥ 2 ημερών μέσα στις τελευταίες 14 ημέρες βάζει τη μονάδα σε επιτήρηση
+SHARED_WEAK_UNITS = 3           # ≥ 3 μονάδες που δούλευαν με ασθενική ημέρα την ίδια ημέρα → κοινή ημέρα, δεν χρεώνεται στη μονάδα
+WORKING_DAYS = 4                # «δουλεύει» = ουσιαστική κίνηση σε ≥ 4 από τις 7 προηγούμενες ημέρες
 SPIKE_RATIO = 1.25              # ώρα πάνω από 1,25× το 99ο εκατοστημόριο της μονάδας → ύποπτο δεδομένο
 SPIKE_MIN_HOURS = 50
 FROZEN_HOURS = 6                # ≥ 6 συνεχόμενες ώρες με ακριβώς την ίδια τιμή → κολλημένη μέτρηση
@@ -322,6 +329,98 @@ def idle_streak(days, as_of, tau=TAU):
     return {"days": n, "from": ks[i + 1], "last_active": ks[i] if i >= 0 else None}
 
 
+def day_moves(v, tau):
+    """(φόρτιση, αποφόρτιση) της ημέρας σε MWh: μόνο οι ώρες πάνω από το όριο αδράνειας."""
+    return sum(-x for x in v if x <= -tau), sum(x for x in v if x >= tau)
+
+
+def meaningful_flags(days, tau, energy):
+    """{ημέρα: True αν max(φόρτιση, αποφόρτιση) ≥ MEANINGFUL_SHARE × ενέργεια κύκλου}. Μία κατεύθυνση αρκεί: οι ημέρες μόνο με φόρτιση ή μόνο με αποφόρτιση είναι κανονικές."""
+    return {k: max(day_moves(v, tau)) >= MEANINGFUL_SHARE * energy for k, v in days.items()}
+
+
+def _working_before(flags, k):
+    d = _d(k)
+    return sum(1 for i in range(1, 8) if flags.get((d - timedelta(days=i)).isoformat())) >= WORKING_DAYS
+
+
+def shared_weak_days(all_flags):
+    """Ημέρες όπου ≥ SHARED_WEAK_UNITS μονάδες που δούλευαν είχαν ασθενική ημέρα: γεγονός του συστήματος, όχι της κάθε μονάδας."""
+    cnt = defaultdict(int)
+    for flags in all_flags.values():
+        for k, ok in flags.items():
+            if not ok and _working_before(flags, k):
+                cnt[k] += 1
+    return {k for k, n in cnt.items() if n >= SHARED_WEAK_UNITS}
+
+
+def _runs(ks, eff):
+    """Μέγιστες σειρές συνεχόμενων ημερολογιακών ημερών χωρίς ουσιαστική κίνηση: [(πρώτος δείκτης, τελευταίος δείκτης)]."""
+    out, s = [], None
+    for i, k in enumerate(ks):
+        gap = i > 0 and (_d(k) - _d(ks[i - 1])).days != 1
+        if s is not None and (eff[k] or gap):
+            out.append((s, i - 1)); s = None
+        if not eff[k] and s is None:
+            s = i
+    if s is not None:
+        out.append((s, len(ks) - 1))
+    return out
+
+
+def _limit(ks, runs, j):
+    """Όριο στάσης για τη σειρά j: max(3, η μεγαλύτερη προηγούμενη στάση της μονάδας στις 60 ημέρες πριν την αρχή της)."""
+    lo = _d(ks[runs[j][0]]) - timedelta(days=PAUSE_HISTORY_DAYS)
+    prev = [b - a + 1 for a, b in runs[:j] if _d(ks[a]) >= lo]
+    return max(PAUSE_MIN_DAYS, max(prev, default=0))
+
+
+def pause_info(days, as_of, tau, energy, shared=frozenset()):
+    """D104: στάση = συνεχόμενες ημέρες ΧΩΡΙΣ ουσιαστική κίνηση (max(φόρτιση, αποφόρτιση) < 25% της ενέργειας κύκλου), ένα επεισόδιο· οι μεμονωμένες
+    κινήσεις μέσα σε αυτό δεν το σπάνε και καταγράφονται. Η στάση μετράει όταν διαρκεί ≥ το όριο της μονάδας (≥ 3 ημέρες και ≥ η μεγαλύτερη προηγούμενη
+    στάση της στις 60 ημέρες) και η μονάδα δούλευε πριν. «Σε επιτήρηση» όσο μια στάση ≥ 2 ημερών (μέσα στις τελευταίες 14) δεν ακολουθείται από
+    WATCH_EXIT_DAYS ουσιαστικές ημέρες. Μια ασθενική ημέρα που έχουν ≥ 3 μονάδες που δούλευαν μαζί (shared) θεωρείται κανονική.
+    Επιστρέφει {"idle": {days, from, last_active, moves} ή None, "watch": {from, days, good, why} ή None}."""
+    ks = sorted(days)
+    res = {"idle": None, "watch": None}
+    if not ks or not energy or _d(ks[-1]) < as_of:
+        return res
+    raw = meaningful_flags(days, tau, energy)
+    eff = {k: raw[k] or (k in shared and _working_before(raw, k)) for k in ks}
+    runs = _runs(ks, eff)
+    tail = 0
+    for k in reversed(ks):               # ουσιαστικές ημέρες στο τέλος
+        if not eff[k]:
+            break
+        tail += 1
+    cur = runs[-1] if runs and runs[-1][1] == len(ks) - 1 else None
+    prev_run = runs[-1] if (cur is None and runs and tail < WATCH_EXIT_DAYS and runs[-1][1] == len(ks) - 1 - tail) else None
+    focus = cur or prev_run               # η στάση που τρέχει ή η τελευταία (αν η μονάδα μόλις επέστρεψε)
+    if not focus:
+        return res
+    j = runs.index(focus)
+    a, b = focus
+    n = b - a + 1
+    start = ks[a]
+    lim = _limit(ks, runs, j)
+    lo = _d(start) - timedelta(days=14)
+    worked = sum(1 for k in ks if lo <= _d(k) < _d(start) and eff[k]) >= PAUSE_MIN_ACTIVE
+    is_idle_class = n >= lim and worked
+    if cur and is_idle_class:
+        moves = []
+        for k in ks[a:b + 1]:
+            ch, di = day_moves(days[k], tau)
+            if ch or di:
+                d0 = _d(k)
+                nc = di > 0 and not any(day_moves(days[x], tau)[0] for x in ((d0 - timedelta(days=i)).isoformat() for i in range(0, 8)) if x in days)   # αποφόρτιση χωρίς φόρτιση τις 7 προηγούμενες ημέρες
+                moves.append({"date": k, "ch": round(ch), "di": round(di), "nc": nc})
+        res["idle"] = {"days": n, "from": start, "last_active": ks[a - 1] if a > 0 else None, "moves": moves}
+        return res
+    if n >= 2 and _d(ks[b]) >= as_of - timedelta(days=WATCH_LOOKBACK) and (tail < WATCH_EXIT_DAYS):
+        res["watch"] = {"from": start, "days": n, "good": tail, "why": "return" if is_idle_class else "short"}
+    return res
+
+
 def idle_days_now(days, as_of, tau=TAU):
     st = idle_streak(days, as_of, tau)
     return st["days"] if st else 0
@@ -369,7 +468,7 @@ def build(hist, now=None):
     if not by:
         return {"generated": stamp, "as_of": None, "units": [], "fleet": {"weekly": []}, "changes": fleet_changes([])}
     as_of = max(_d(k) for v in by.values() for k in v)
-    units, scans = [], {}
+    units, scans, prep = [], {}, {}
     for u in sorted(by):
         raw_days = by[u]
         tau = tau_of(raw_days)
@@ -381,19 +480,29 @@ def build(hist, now=None):
             continue
         scans[u] = sc
         age = (as_of - sc["first"]).days + 1
-        streak = idle_streak(days, as_of, tau)
-        idle = streak["days"] if streak else 0
-        isp_zero, isp_all = isp_zero_context(isp, u, streak, as_of)
+        prep[u] = (days, tau, sc["energy"])
+        streak, idle, isp_zero, isp_all = None, 0, 0, False
         units.append({
             "unit": u, "site": u.split("_")[0], "first_seen": sc["first"].isoformat(), "age_days": age,
             "commissioning_end": sc["cutoff"].isoformat() if sc["cutoff"] else None, "commissioning_day": min(sc["n_active"], COMMISSIONING_DAYS), "active_days": sc["n_active"],
             "power_mw": round(sc["power"]) if sc["power"] else None, "energy_mwh": round(sc["energy"]) if sc["energy"] else None,
             "duration_h": round(sc["duration"], 2) if sc["duration"] else None, "class_h": sc["class_h"],
             "provisional": sc["status"] != "stable", "power_since": sc["power_since"], "energy_since": sc["energy_since"],
-            "valid_cycles": sc["n_post_cycles"], "status": sc["status"], "idle_days": idle, "idle_from": streak["from"] if streak else None,
-            "last_active": streak["last_active"] if streak else None, "idle_isp_zero": isp_zero, "idle_isp_all": isp_all, "pending": sc["pending"],
+            "valid_cycles": sc["n_post_cycles"], "status": sc["status"], "pending": sc["pending"],
             "tau_mwh": round(tau, 1), "suspect_days": suspects, "suspect_30": sum(1 for x in suspects if (as_of - _d(x["date"])).days < 30),
             "changes": sc["changes"], "series": sc["series"]})
+    # στάσεις και επιτήρηση (D104): πρώτα οι κοινές ασθενικές ημέρες όλων των μονάδων, μετά ο κανόνας ανά μονάδα
+    shared = shared_weak_days({u: meaningful_flags(d, t, e) for u, (d, t, e) in prep.items() if e})
+    for x in units:
+        d, t, e = prep[x["unit"]]
+        info = pause_info(d, as_of, t, e, shared) if e else {"idle": idle_streak(d, as_of, t), "watch": None}
+        streak = info["idle"]
+        isp_zero, isp_all = isp_zero_context(isp, x["unit"], streak, as_of)
+        w = info["watch"]
+        x.update({"idle_days": streak["days"] if streak else 0, "idle_from": streak["from"] if streak else None,
+                  "last_active": streak["last_active"] if streak else None, "idle_moves": (streak or {}).get("moves", []),
+                  "idle_isp_zero": isp_zero, "idle_isp_all": isp_all,
+                  "watch_from": w["from"] if w else None, "watch_days": w["days"] if w else 0, "watch_good": w["good"] if w else 0, "watch_why": w["why"] if w else None})
     # στόλος: εβδομαδιαία άθροιση των μεγίστων που φάνηκαν ως τότε (κάθε μονάδα, από την πρώτη της δραστηριότητα· περιλαμβάνει και το commissioning)
     fleet, w = [], week_start(min(sc["first"] for sc in scans.values()))
     while w <= as_of:
@@ -413,7 +522,8 @@ def build(hist, now=None):
     return {
         "generated": stamp, "as_of": as_of.isoformat(), "data_from": min(_d(k) for v in by.values() for k in v).isoformat(),
         "params": {"tau_mwh": TAU, "commissioning_days": COMMISSIONING_DAYS, "baseline_days": BASELINE_DAYS, "baseline_cycles": BASELINE_CYCLES,
-                   "assured_n": ASSURED_N, "rte_valid": [RTE_MIN, RTE_MAX], "upgrade_pct": UPGRADE * 100, "class_tolerance_h": CLASS_TOL},
+                   "assured_n": ASSURED_N, "rte_valid": [RTE_MIN, RTE_MAX], "upgrade_pct": UPGRADE * 100, "class_tolerance_h": CLASS_TOL,
+                   "meaningful_share": MEANINGFUL_SHARE, "pause_min_days": PAUSE_MIN_DAYS, "watch_exit_days": WATCH_EXIT_DAYS},
         "units": units, "fleet": {"weekly": fleet}, "changes": fleet_changes(units),
     }
 

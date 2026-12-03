@@ -242,7 +242,7 @@ u = run({"Y_01SB": days})["Y_01SB"]
 check("9 ημέρες χωρίς δραστηριότητα: idle_days 9, μέγιστα αμετάβλητα, κατάσταση stable, κανένα γεγονός", u["idle_days"] == 9 and u["power_mw"] == 50 and u["energy_mwh"] == 176 and u["status"] == "stable" and u["changes"] == [], (u["idle_days"], u["status"], u["changes"]))
 days = steady(100); days.update({ds(i): [0.0] * 24 for i in range(100, 105)})
 u = run({"Z_01SB": days})["Z_01SB"]
-check("5 ημέρες χωρίς δραστηριότητα: δεν αναφέρεται", u["idle_days"] == 0, u["idle_days"])
+check("5 ημέρες χωρίς δραστηριότητα: αναφέρεται (όριο 3, D104)", u["idle_days"] == 5, u["idle_days"])
 
 
 # ---- 20. ακινησία: ακριβής περίοδος, τελευταία δραστηριότητα, και το πλαίσιο «το ISP προγραμμάτισε 0 MWh» (μόνο όταν το ISP είναι 0 όλη την ημέρα)
@@ -268,7 +268,7 @@ days = steady(100); days.update({ds(i): [0.0] * 24 for i in range(100, 109)})
 u = run({"NI_01SB": days})["NI_01SB"]
 check("χωρίς γραμμές ISP: άγνωστο, όχι «0»", u["idle_days"] == 9 and u["idle_isp_zero"] == 0 and u["idle_isp_all"] is False, (u["idle_isp_zero"], u["idle_isp_all"]))
 u = idle_unit(6, lambda i: (0.0, 0.0) if i >= 100 else (200.0, 176.0))
-check("6 ημέρες δεν είναι ακινησία (όριο 7)", u["idle_days"] == 0 and u["idle_from"] is None and u["idle_isp_all"] is False, (u["idle_days"], u["idle_from"]))
+check("6 ημέρες είναι ακινησία (όριο 3, D104)", u["idle_days"] == 6 and u["idle_from"] == ds(100), (u["idle_days"], u["idle_from"]))
 u = idle_unit(7, lambda i: (0.0, 0.0) if i >= 100 else (200.0, 176.0))
 check("7 ημέρες είναι ακινησία", u["idle_days"] == 7 and u["idle_isp_all"] is True, (u["idle_days"], u["idle_isp_all"]))
 check("όνομα μονάδας ISP", C.isp_name("ENE_01SB") == "ENE_BZ1_01_SB" and C.isp_name("STO_03SP") == "STO_BZ1_03_SP")
@@ -286,7 +286,7 @@ u = run({"AL_03SB": steady(45)})["AL_03SB"]
 check("45 συνεχόμενες ενεργές ημέρες: commissioning τέλος την ημέρα 40, λίγα δεδομένα (δεν υπάρχει ακόμα βάση)", u["commissioning_end"] == ds(40) and u["status"] == "few_data", (u["commissioning_end"], u["status"]))
 days = alternating(60); days.update({ds(i): [0.0] * 24 for i in range(60, 62)})
 u = run({"AL_04SB": days})["AL_04SB"]
-check("η μονάδα σε commissioning δεν έχει «ακινησία» αν δεν πέρασαν 7 ημέρες· 7+ ημέρες ακινησίας φαίνονται και σε commissioning", u["idle_days"] == 0, u["idle_days"])
+check("στάση 3 ημερών (όριο 3, D104) φαίνεται και σε μονάδα σε commissioning", u["idle_days"] == 3, u["idle_days"])
 days = steady(30); days.update({ds(i): [0.0] * 24 for i in range(30, 38)})
 u = run({"AL_05SB": days})["AL_05SB"]
 check("commissioning με 8 ημέρες ακινησίας στο τέλος: idle_days 8 και παραμένει σε commissioning (30 ενεργές ημέρες)", u["idle_days"] == 8 and u["status"] == "commissioning" and u["commissioning_day"] == 30, (u["idle_days"], u["status"], u["commissioning_day"]))
@@ -314,5 +314,66 @@ with tempfile.TemporaryDirectory() as td:
     hp.write_text(json.dumps({"bessHourly": []}), encoding="utf-8")
     res = C.write(hp, op)
     check("χωρίς SCADA: κενή εκτίμηση, όχι σφάλμα", res["units"] == [] and res["as_of"] is None)
+
+
+# ---- 23. D104: ουσιαστική ημέρα (≥ 25% της ενέργειας κύκλου, μία κατεύθυνση αρκεί), στάση ως επεισόδιο, επιτήρηση
+def one_dir(power=50.0, hours=4, sign=-1, start=10):
+    d = [0.0] * 24
+    for h in range(hours):
+        d[start + h] = sign * power
+    return d
+
+
+def one_hour(mwh, sign, hour=14):
+    d = [0.0] * 24; d[hour] = sign * mwh
+    return d
+
+
+# (α) τύπου ENE_01SB / MYT_01SB: δούλευε, σταμάτησε, και 3 μεμονωμένες κινήσεις μέσα στη στάση (η μία εκφόρτιση χωρίς φόρτιση)
+days = steady(100)
+days.update({ds(i): [0.0] * 24 for i in range(100, 129)})
+days[ds(110)] = one_hour(8, +1); days[ds(111)] = one_hour(21, -1); days[ds(115)] = one_hour(11, -1)
+u = run({"MV_01SB": days})["MV_01SB"]
+check("στάση 29 ημερών με 3 μεμονωμένες κινήσεις: ένα επεισόδιο από την 1η μέρα, τελευταία δραστηριότητα την προηγούμενη", u["idle_days"] == 29 and u["idle_from"] == ds(100) and u["last_active"] == ds(99), (u["idle_days"], u["idle_from"], u["last_active"]))
+mv = {m["date"]: m for m in u["idle_moves"]}
+check("οι μεμονωμένες κινήσεις καταγράφονται (ημερομηνία, MWh) και η εκφόρτιση χωρίς φόρτιση σημαίνεται", list(mv) == [ds(110), ds(111), ds(115)] and mv[ds(110)]["di"] == 8 and mv[ds(110)]["nc"] is True and mv[ds(111)]["ch"] == 21 and mv[ds(111)]["nc"] is False, u["idle_moves"])
+check("στάση σε εξέλιξη: όχι «σε επιτήρηση»", u["watch_why"] is None, u["watch_why"])
+# (β) κίνηση πάνω από το 25% (176 MWh κύκλος → 44 MWh) σπάει τη στάση
+days = steady(100); days.update({ds(i): [0.0] * 24 for i in range(100, 110)}); days[ds(102)] = one_dir(50, 1, -1)   # 50 MWh φόρτιση
+u = run({"BR_01SB": days})["BR_01SB"]
+check("κίνηση 50 MWh (≥ 25% της ενέργειας κύκλου) είναι ουσιαστική ημέρα: η στάση μετράει από την επόμενη (7 ημέρες)", u["idle_days"] == 7 and u["idle_from"] == ds(103), (u["idle_days"], u["idle_from"]))
+# (γ) μία κατεύθυνση αρκεί: ημέρες μόνο φόρτισης / μόνο αποφόρτισης δεν είναι στάση
+days = {ds(i): (one_dir(50, 4, -1) if i % 2 == 0 else one_dir(50, 4, +1, 14)) for i in range(100)}
+u = run({"OD_01SB": days})["OD_01SB"]
+check("μέρες μόνο φόρτισης και μέρες μόνο αποφόρτισης εναλλάξ: κανονική λειτουργία, καμία στάση ή επιτήρηση", u["idle_days"] == 0 and u["watch_why"] is None, (u["idle_days"], u["watch_why"]))
+# (δ) επιστροφή από στάση: σε επιτήρηση μέχρι 3 συνεχόμενες ουσιαστικές ημέρες
+def after_stop(good):
+    d = steady(100); d.update({ds(i): [0.0] * 24 for i in range(100, 105)})
+    d.update({ds(105 + i): cycle_day(50, 4, 4) for i in range(good)})
+    return d
+for g, exp in ((1, "return"), (2, "return"), (3, None)):
+    u = run({f"RT{g}_01SB": after_stop(g)})[f"RT{g}_01SB"]
+    check(f"επέστρεψε μετά από στάση 5 ημερών, {g} καλές ημέρες: επιτήρηση = {exp}", u["idle_days"] == 0 and u["watch_why"] == exp and (u["watch_good"] == g if exp else True), (u["idle_days"], u["watch_why"], u["watch_good"]))
+# (ε) στάση 2 ημερών: επιτήρηση «short»· 1 ημέρα: τίποτα
+for n, exp in ((1, None), (2, "short")):
+    d = steady(100); d.update({ds(i): [0.0] * 24 for i in range(100, 100 + n)})
+    u = run({f"SH{n}_01SB": d})[f"SH{n}_01SB"]
+    check(f"στάση {n} ημέρας στο τέλος: idle 0, επιτήρηση = {exp}", u["idle_days"] == 0 and u["watch_why"] == exp, (u["idle_days"], u["watch_why"]))
+# (στ) όριο ανά μονάδα: αν η μονάδα είχε στάση 8 ημερών μέσα στις 60 ημέρες, μια στάση 5 ημερών δεν είναι «χωρίς δραστηριότητα»
+d = steady(60); d.update({ds(i): [0.0] * 24 for i in range(60, 68)}); d.update({ds(i): cycle_day(50, 4, 4) for i in range(68, 100)})
+d.update({ds(i): [0.0] * 24 for i in range(100, 105)})
+u = run({"LM_01SB": d})["LM_01SB"]
+check("όριο ανά μονάδα: προηγούμενη στάση 8 ημερών → στάση 5 ημερών δεν φτάνει το όριο (σε επιτήρηση)", u["idle_days"] == 0 and u["watch_why"] == "short", (u["idle_days"], u["watch_why"]))
+# (ζ) κοινή ημέρα: 4 μονάδες που δούλευαν με ασθενικές ημέρες τις ίδιες ημέρες → δεν χρεώνονται στις μονάδες· μία μόνη της χρεώνεται
+def shared(dips):
+    d = steady(100); d.update({ds(i): [0.0] * 24 for i in dips}); return d
+four = run({f"SD{k}_01SB": shared((98, 99)) for k in range(4)})
+check("4 μονάδες με τις ίδιες 2 ασθενικές ημέρες (κοινή ημέρα): καμία στάση ή επιτήρηση", all(v["idle_days"] == 0 and v["watch_why"] is None for v in four.values()), {k: (v["idle_days"], v["watch_why"]) for k, v in four.items()})
+alone = run({"SD_ALONE_01SB": shared((98, 99))})["SD_ALONE_01SB"]
+check("η ίδια ασθενική περίοδος σε μία μόνο μονάδα: σε επιτήρηση", alone["watch_why"] == "short", alone["watch_why"])
+# (η) μονάδα που δεν δούλευε πριν δεν σημαίνεται ως «χωρίς δραστηριότητα»
+d = {ds(i): [0.0] * 24 for i in range(100)}; d.update({ds(i): cycle_day(50, 4, 4) for i in (0, 1)})
+u = run({"NW_01SB": d})["NW_01SB"]
+check("μονάδα που σχεδόν δεν δούλεψε ποτέ: δεν είναι «χωρίς δραστηριότητα»", u["idle_days"] == 0, u["idle_days"])
 
 print(f"\nΟΚ: {ok} έλεγχοι")

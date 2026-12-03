@@ -99,7 +99,7 @@ const i18n = {
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
                 <li><strong class="text-slate-200">Μέγιστα από SCADA:</strong> η μέγιστη ισχύς (MW) και η μέγιστη ενέργεια ενός κύκλου (MWh) κάθε μονάδας υπολογίζονται από τις ωριαίες τιμές του ιστορικού της, χωρίς τις πρώτες 40 ενεργές ημέρες λειτουργίας (commissioning), και ξαναϋπολογίζονται κάθε μέρα. <em>Δεν μειώνονται ποτέ</em>: λιγότερη χρήση είναι επιλογή. Δεν είναι η ονομαστική χωρητικότητα.</li>
                 <li><strong class="text-slate-200">Κατηγορία:</strong> 2ωρη, 3ωρη, 4ωρη από τη μέγιστη ενέργεια κύκλου ÷ τη μέγιστη ισχύ. Οι μονάδες στο commissioning δεν έχουν κατηγορία.</li>
-                <li><strong class="text-slate-200">Σημάνσεις:</strong> γκρι «commissioning» (οι πρώτες 40 ενεργές ημέρες)· πορτοκαλί «προς επιβεβαίωση» (νέο μέγιστο σε 1–2 ημέρες)· κεχριμπαρί «χωρίς δραστηριότητα» (7+ ημέρες)· ⚠ ύποπτη μέτρηση.</li>
+                <li><strong class="text-slate-200">Σημάνσεις:</strong> γκρι «commissioning» (οι πρώτες 40 ενεργές ημέρες)· πορτοκαλί «προς επιβεβαίωση» (νέο μέγιστο σε 1–2 ημέρες)· κεχριμπαρί «χωρίς ουσιαστική δραστηριότητα» (στάση 3+ ημερών)· γκρι-γαλάζιο «σε επιτήρηση»· ⚠ ύποπτη μέτρηση.</li>
             </ul>
 
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="changes" style="scroll-margin-top:8px">Αλλαγές και παρακολούθηση</h3>
@@ -159,7 +159,7 @@ const i18n = {
                 <li><strong class="text-slate-200">Κατηγορία:</strong> το ακέραιο μέρος της διάρκειας (μέγιστη ενέργεια κύκλου ÷ μέγιστη ισχύς), με ανοχή 0,1 ώρας: 2,4 → 2ωρη, 3,1 → 3ωρη, 4,0 → 4ωρη, 2,6 → 2ωρη. Μια μονάδα που δεν έχει φτάσει ποτέ πλήρη κύκλο φαίνεται μικρότερη από ό,τι είναι: η εκτίμηση είναι κάτω όριο.</li>
                 <li><strong class="text-slate-200">Όριο αδράνειας:</strong> κάθε μονάδα έχει δικό της όριο, το μεγαλύτερο από 2,5 MWh και το 1,5% της μέγιστης ισχύος της, ώστε η ιδιοκατανάλωση μιας μεγάλης μονάδας (π.χ. −3 MWh την ώρα) να μη μετράει ως φόρτιση.</li>
                 <li><strong class="text-slate-200">Ύποπτες ημέρες δεδομένων:</strong> ημέρες με κολλημένη μέτρηση (≥ 6 συνεχόμενες ώρες με ακριβώς την ίδια τιμή, τουλάχιστον 20% της μέγιστης ισχύος της μονάδας), με πάνω από 2,2 κύκλους μέσα σε μία ημέρα, ή με ώρα πάνω από 1,25 φορές το 99ο εκατοστημόριο της ίδιας της μονάδας. Πιθανό σφάλμα SCADA, όχι βλάβη. Αγνοούνται στις εκτιμήσεις (θεωρούνται ότι λείπουν) και φαίνονται στην καρτέλα της μονάδας.</li>
-                <li><strong class="text-slate-200">Χωρίς δραστηριότητα:</strong> μονάδα που δούλευε (τουλάχιστον 5 ενεργές ημέρες στις 14 πριν) και δεν έχει καμία ώρα πάνω από το όριο αδράνειας για 7 ημέρες ή περισσότερο. Φαίνεται με κεχριμπαρί χρώμα στη λίστα, στα KPI και στο tab «Αλλαγές &amp; παρακολούθηση», και σε μονάδα που είναι σε commissioning. Δεν είναι μείωση: το μέγιστο δεν αλλάζει, και δεν ξεχωρίζουμε αδράνεια από βλάβη. Αν το ISP είχε προγραμματίσει 0 MWh όλη την ημέρα, το γράφουμε· δεν γράφουμε ποτέ τι «δεν εκτελέστηκε», γιατί μια ροή εκτός ISP (ενδοημερήσια αγορά, aFRR, mFRR) θα φαινόταν στο SCADA.</li>
+                <li><strong class="text-slate-200">Χωρίς ουσιαστική δραστηριότητα:</strong> «ουσιαστική» ημέρα είναι αυτή όπου η φόρτιση ή η εκφόρτιση (όποια είναι μεγαλύτερη, από τις ώρες πάνω από το όριο αδράνειας) φτάνει το 25% της ενέργειας κύκλου της μονάδας· μία κατεύθυνση αρκεί. Στάση είναι συνεχόμενες ημέρες χωρίς ουσιαστική κίνηση και μετράει όταν διαρκεί τουλάχιστον 3 ημέρες και όσο τη μεγαλύτερη προηγούμενη στάση της μονάδας στις τελευταίες 60 ημέρες, αν η μονάδα δούλευε πριν (τουλάχιστον 5 ουσιαστικές ημέρες στις 14 πριν). Οι μεμονωμένες κινήσεις μέσα στη στάση δεν τη σπάνε και καταγράφονται. Μια ασθενική ημέρα που έχουν την ίδια ημέρα 3 ή περισσότερες μονάδες που δούλευαν δεν χρεώνεται στη μονάδα. Φαίνεται με κεχριμπαρί χρώμα στη λίστα, στα KPI και στο tab «Αλλαγές &amp; παρακολούθηση», και σε μονάδα που είναι σε commissioning. Δεν είναι μείωση: το μέγιστο δεν αλλάζει, και δεν ξεχωρίζουμε αδράνεια από βλάβη. Αν το ISP είχε προγραμματίσει 0 MWh όλη την ημέρα, το γράφουμε· δεν γράφουμε ποτέ τι «δεν εκτελέστηκε», γιατί μια ροή εκτός ISP (ενδοημερήσια αγορά, aFRR, mFRR) θα φαινόταν στο SCADA.</li>
                     <li><strong class="text-slate-200">KPI και στόλος:</strong> τα KPI αθροίζουν τις μονάδες που έχουν περάσει το commissioning (οι άλλες φαίνονται ως «+N σε commissioning»). Το γράφημα στόλου αθροίζει, για κάθε εβδομάδα, τα μέγιστα που είχε δείξει κάθε μονάδα μέχρι τότε και περιλαμβάνει το commissioning, άρα το τελευταίο σημείο είναι λίγο πάνω από τα KPI. Δεν μειώνεται ποτέ.</li>
                     <li><strong class="text-slate-200">Καταστάσεις και σειρά:</strong> «Σταθερή»: έχει περάσει το commissioning και έχει βάση 14 ημερών και 8 κύκλων. «Λίγα δεδομένα»: έχει περάσει το commissioning αλλά όχι ακόμα τη βάση (προσωρινή κατηγορία). «Commissioning»: οι πρώτες 40 ενεργές ημέρες. Η λίστα δείχνει πρώτα τις μονάδες που έχουν περάσει το commissioning, κατά μέγιστη ενέργεια, και μετά αυτές που είναι σε commissioning.</li>
                 </ul>
@@ -171,7 +171,8 @@ const i18n = {
                 <li><strong class="text-slate-200">Πιθανό σφάλμα αρχείου:</strong> η ίδια αναβάθμιση σε 3 ή περισσότερες μονάδες μέσα σε 2 ημέρες σημαίνεται, γιατί πιο πιθανά είναι λάθος στο αρχείο παρά αναβαθμίσεις πολλών μονάδων.</li>
                 <li><strong class="text-slate-200">Βλάβη ή σφάλμα SCADA:</strong> λάθος 1–2 ημερών δεν γίνεται μέγιστο· φαίνεται το πολύ ως «προς επιβεβαίωση» για 14 ημέρες. Από την 3η διαφορετική ημέρα γίνεται μέγιστο, επειδή δεν ξεχωρίζει από πραγματική αναβάθμιση. Τα δεδομένα δεν ξεχωρίζουν βλάβη από απόφαση του ιδιοκτήτη, και για αυτό δεν υπάρχουν μειώσεις: μετράμε την ισχύ που αποδείχθηκε.</li>
                 <li><strong class="text-slate-200">Αναβάθμιση ή ανάκαμψη χρήσης:</strong> αν μια μονάδα δούλευε με χαμηλή χρήση στη βάση της και μετά δείξει την κανονική της ισχύ, η αύξηση φαίνεται ως αναβάθμιση, γιατί από τα δεδομένα δεν ξεχωρίζει.</li>
-                <li><strong class="text-slate-200">Χωρίς δραστηριότητα τώρα:</strong> το πλαίσιο αναφέρει τις μονάδες χωρίς καμία φόρτιση ή εκφόρτιση για 7 ημέρες ή περισσότερο, με την ημερομηνία έναρξης και την τελευταία δραστηριότητα. Όταν το ISP είχε προγραμματίσει 0 MWh, το γράφουμε.</li>
+                <li><strong class="text-slate-200">Χωρίς ουσιαστική δραστηριότητα τώρα:</strong> το πλαίσιο αναφέρει τις μονάδες σε στάση, με την ημερομηνία έναρξης, την τελευταία δραστηριότητα και τις μεμονωμένες κινήσεις μέσα στη στάση (ημερομηνία και MWh, και αν δεν είχε προηγηθεί φόρτιση τις 7 προηγούμενες ημέρες). Όταν το ISP είχε προγραμματίσει 0 MWh, το γράφουμε.</li>
+                <li><strong class="text-slate-200">Σε επιτήρηση:</strong> μονάδα που επέστρεψε από στάση, ή είχε στάση 2 ημερών ή περισσότερο τις τελευταίες 14 ημέρες χωρίς να φτάσει το όριό της, και δεν έχει ακόμα 3 συνεχόμενες ουσιαστικές ημέρες. Είναι ουδέτερη ένδειξη (όχι βλάβη) και το μέγιστο δεν αλλάζει.</li>
             </ul>
 
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="limits" style="scroll-margin-top:8px">Περιορισμοί</h3>
@@ -270,19 +271,28 @@ const i18n = {
         capTagCommissioning: "commissioning, ενεργές ημέρες {n} από {t}",
         capTagPendingMax: "νέο μέγιστο προς επιβεβαίωση ({n} από 3 ημέρες)",
         capTagUpgrade: "αναβάθμιση {d}",
-        capTagIdle: "χωρίς δραστηριότητα {n} ημέρες",
+        capTagIdle: "χωρίς ουσιαστική δραστηριότητα {n} ημέρες",
+        capTagWatch: "σε επιτήρηση",
         capMaxPower: "Μέγιστη ισχύς",
         capMaxEnergy: "Μέγιστη ενέργεια κύκλου",
         capSince: "από {d}",
         capCommInfo: "Commissioning: ενεργές ημέρες {n} από {t} (ημέρες με δραστηριότητα· η ακινησία δεν μετράει). Τα νούμερα είναι όσα φάνηκαν ως τώρα και δεν μετράνε για το μέγιστο.",
         capPendingLine: "Νέο μέγιστο προς επιβεβαίωση: {v} {u}, {n} από 3 ημέρες",
-        capIdleLine: "Χωρίς δραστηριότητα {n} ημέρες, από {f} (τελευταία δραστηριότητα: {l}). Το μέγιστο δεν αλλάζει.",
+        capIdleLine: "Χωρίς ουσιαστική δραστηριότητα {n} ημέρες, από {f} (τελευταία δραστηριότητα: {l}). Το μέγιστο δεν αλλάζει.",
+        capMovesTitle: "Μεμονωμένες κινήσεις μέσα στη στάση (κάτω από το 25% της ενέργειας κύκλου της μονάδας· δεν τη σπάνε):",
+        capMoveCh: "φόρτιση {v} MWh", capMoveDi: "εκφόρτιση {v} MWh", capMoveNc: "χωρίς φόρτιση τις προηγούμενες 7 ημέρες",
+        capWatchReturn: "Σε επιτήρηση: επέστρεψε μετά από στάση {n} ημερών (από {f}) και έχει {g} από 3 συνεχόμενες ουσιαστικές ημέρες.",
+        capWatchShort: "Σε επιτήρηση: στάση {n} ημερών (από {f}) που δεν φτάνει το όριο της μονάδας· {g} από 3 συνεχόμενες ουσιαστικές ημέρες.",
         capIdleIspAll: "Το ISP προγραμμάτισε 0 MWh όλες αυτές τις ημέρες.",
         capIdleIspPart: "Το ISP προγραμμάτισε 0 MWh τις τελευταίες {n} ημέρες.",
         capKpiIdleSuffix: "χωρίς δραστηριότητα {i}",
         chgKpiIdle: "Χωρίς δραστηριότητα",
-        chgIdleTitle: "Χωρίς δραστηριότητα τώρα",
-        chgIdleSub: "Μονάδες χωρίς καμία φόρτιση ή εκφόρτιση για 7 ημέρες ή περισσότερο. Το μέγιστο τους δεν αλλάζει.",
+        chgIdleTitle: "Χωρίς ουσιαστική δραστηριότητα τώρα",
+        chgIdleSub: "Μονάδες χωρίς ουσιαστική κίνηση (κάτω από το 25% της ενέργειας κύκλου τους) για 3 ημέρες ή περισσότερο, και όσο ή περισσότερο από τη μεγαλύτερη προηγούμενη στάση τους στις τελευταίες 60 ημέρες. Το μέγιστο τους δεν αλλάζει.",
+        chgWatchTitle: "Σε επιτήρηση",
+        chgWatchSub: "Μονάδες που επέστρεψαν από στάση ή είχαν στάση 2 ημερών ή περισσότερο τις τελευταίες 14 ημέρες και δεν έχουν ακόμα 3 συνεχόμενες ουσιαστικές ημέρες. Δεν σημαίνει βλάβη και το μέγιστο δεν αλλάζει.",
+        chgWatchRowReturn: "στάση {n} ημερών από {f} · επέστρεψε · {g} από 3 ημέρες",
+        chgWatchRowShort: "στάση {n} ημερών από {f} · {g} από 3 ημέρες",
         chgIdleRow: "{n} ημέρες · από {f} · τελευταία δραστηριότητα {l}",
         chgIdleIspAll: "ISP: 0 MWh όλες τις ημέρες",
         chgIdleIspPart: "ISP: 0 MWh τις τελευταίες {n} ημέρες",
@@ -433,7 +443,7 @@ const i18n = {
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
                 <li><strong class="text-slate-200">Maxima from SCADA:</strong> the maximum power (MW) and the maximum energy of one cycle (MWh) of each unit are calculated from the hourly values of its history, without the first 40 active days of operation (commissioning), and recalculated every day. <em>They never decrease</em>: using less is a choice. They are not the nameplate capacity.</li>
                 <li><strong class="text-slate-200">Class:</strong> 2h, 3h, 4h from the maximum energy of a cycle ÷ the maximum power. Units in commissioning have no class.</li>
-                <li><strong class="text-slate-200">Marks:</strong> grey "commissioning" (the first 40 active days); orange "to be confirmed" (a new maximum on 1–2 days); amber "no activity" (7+ days); ⚠ suspect reading.</li>
+                <li><strong class="text-slate-200">Marks:</strong> grey "commissioning" (the first 40 active days); orange "to be confirmed" (a new maximum on 1–2 days); amber "no meaningful activity" (pause of 3+ days); grey-blue "under watch"; ⚠ suspect reading.</li>
             </ul>
 
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="changes" style="scroll-margin-top:8px">Changes and monitoring</h3>
@@ -493,7 +503,7 @@ const i18n = {
                 <li><strong class="text-slate-200">Class:</strong> the whole-hour part of the duration (maximum energy of a cycle ÷ maximum power), with a tolerance of 0.1 hour: 2.4 → 2h, 3.1 → 3h, 4.0 → 4h, 2.6 → 2h. A unit that has never run a full cycle looks smaller than it is: the estimate is a lower bound.</li>
                 <li><strong class="text-slate-200">Idle threshold:</strong> each unit has its own, the larger of 2.5 MWh and 1.5% of its maximum power, so that the self-consumption of a large unit (e.g. −3 MWh per hour) is not counted as charging.</li>
                 <li><strong class="text-slate-200">Suspect data days:</strong> days with a frozen reading (6 or more hours in a row with exactly the same value, at least 20% of the maximum power of the unit), with more than 2.2 cycles in one day, or with an hour above 1.25 times the 99th percentile of the unit itself. A likely SCADA error, not a failure. They are ignored in the estimates (treated as missing) and are shown on the card of the unit.</li>
-                <li><strong class="text-slate-200">No activity:</strong> a unit that was working (at least 5 active days in the 14 before) and has no hour above the idle threshold for 7 days or more. It shows in amber in the list, in the KPIs and in the tab "Changes &amp; monitoring", also for a unit in commissioning. It is not a decrease: the maximum does not change, and we cannot tell idleness from a failure. If the ISP had scheduled 0 MWh for the whole day we say so; we never write what "was not executed", because a flow outside the ISP (intraday market, aFRR, mFRR) would show in the SCADA.</li>
+                <li><strong class="text-slate-200">No meaningful activity:</strong> a "meaningful" day is one where charging or discharging (whichever is larger, from the hours above the idle threshold) reaches 25% of the unit's cycle energy; one direction is enough. A pause is consecutive days without meaningful movement and it counts when it lasts at least 3 days and as long as the unit's longest previous pause in the last 60 days, if the unit was working before (at least 5 meaningful days in the 14 before). Isolated movements inside the pause do not break it and are listed. A weak day shared on the same day by 3 or more units that were working is not charged to the unit. It shows in amber in the list, in the KPIs and in the tab "Changes &amp; monitoring", also for a unit in commissioning. It is not a decrease: the maximum does not change, and we cannot tell idleness from a failure. If the ISP had scheduled 0 MWh for the whole day we say so; we never write what "was not executed", because a flow outside the ISP (intraday market, aFRR, mFRR) would show in the SCADA.</li>
                     <li><strong class="text-slate-200">KPIs and fleet:</strong> the KPIs add up the units that are past commissioning (the others show as "+N in commissioning"). The fleet chart adds up, for each week, the maxima each unit had shown by then and includes commissioning, so its last point is a little above the KPIs. It never decreases.</li>
                     <li><strong class="text-slate-200">Statuses and order:</strong> "Stable": past commissioning, with a base of 14 days and 8 cycles. "Little data": past commissioning but not yet the base (provisional class). "Commissioning": the first 40 active days. The list shows first the units that are past commissioning, by maximum energy, and then those in commissioning.</li>
                 </ul>
@@ -505,7 +515,8 @@ const i18n = {
                 <li><strong class="text-slate-200">Likely file error:</strong> the same upgrade on 3 or more units within 2 days is flagged, because an error in the file is more likely than upgrades of several units.</li>
                 <li><strong class="text-slate-200">Failure or SCADA error:</strong> an error of 1–2 days does not become the maximum; it shows at most as "to be confirmed" for 14 days. From the 3rd different day it becomes the maximum, because it cannot be told from a real upgrade. The data cannot tell a failure from a decision of the owner, which is why there are no decreases: we measure the power that was shown.</li>
                 <li><strong class="text-slate-200">Upgrade or recovery of use:</strong> if a unit worked at a low use in its base and then shows its normal power, the rise shows as an upgrade, because the data cannot tell them apart.</li>
-                <li><strong class="text-slate-200">No activity now:</strong> the box lists the units with no charging or discharging for 7 days or more, with the start date and the last activity. When the ISP had scheduled 0 MWh, we say so.</li>
+                <li><strong class="text-slate-200">No meaningful activity now:</strong> the box lists the units in a pause, with the start date, the last activity and the isolated movements inside the pause (date and MWh, and whether no charge came in the previous 7 days). When the ISP had scheduled 0 MWh, we say so.</li>
+                <li><strong class="text-slate-200">Under watch:</strong> a unit that came back from a pause, or had a pause of 2 days or more in the last 14 days without reaching its limit, and does not yet have 3 consecutive meaningful days. It is a neutral mark (not a failure) and the maximum does not change.</li>
             </ul>
 
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="limits" style="scroll-margin-top:8px">Limitations</h3>
@@ -604,19 +615,28 @@ const i18n = {
         capTagCommissioning: "commissioning, active days {n} of {t}",
         capTagPendingMax: "new maximum to be confirmed ({n} of 3 days)",
         capTagUpgrade: "upgrade {d}",
-        capTagIdle: "no activity for {n} days",
+        capTagIdle: "no meaningful activity for {n} days",
+        capTagWatch: "under watch",
         capMaxPower: "Maximum power",
         capMaxEnergy: "Maximum energy of a cycle",
         capSince: "since {d}",
         capCommInfo: "Commissioning: active days {n} of {t} (days with activity; idleness does not count). The figures are what has shown so far and do not count for the maximum.",
         capPendingLine: "New maximum to be confirmed: {v} {u}, {n} of 3 days",
-        capIdleLine: "No activity for {n} days, since {f} (last activity: {l}). The maximum does not change.",
+        capIdleLine: "No meaningful activity for {n} days, since {f} (last activity: {l}). The maximum does not change.",
+        capMovesTitle: "Isolated movements inside the pause (below 25% of the unit's cycle energy; they do not break it):",
+        capMoveCh: "charge {v} MWh", capMoveDi: "discharge {v} MWh", capMoveNc: "no charge in the previous 7 days",
+        capWatchReturn: "Under watch: back after a pause of {n} days (since {f}); {g} of 3 consecutive meaningful days.",
+        capWatchShort: "Under watch: a pause of {n} days (since {f}) that does not reach the unit's limit; {g} of 3 consecutive meaningful days.",
         capIdleIspAll: "The ISP scheduled 0 MWh on all these days.",
         capIdleIspPart: "The ISP scheduled 0 MWh on the last {n} days.",
         capKpiIdleSuffix: "no activity {i}",
         chgKpiIdle: "No activity",
-        chgIdleTitle: "No activity now",
-        chgIdleSub: "Units with no charging or discharging for 7 days or more. Their maximum does not change.",
+        chgIdleTitle: "No meaningful activity now",
+        chgIdleSub: "Units with no meaningful movement (below 25% of their cycle energy) for 3 days or more, and as long as or longer than their longest previous pause in the last 60 days. Their maximum does not change.",
+        chgWatchTitle: "Under watch",
+        chgWatchSub: "Units that came back from a pause, or had a pause of 2 days or more in the last 14 days, and do not yet have 3 consecutive meaningful days. It does not mean a failure and the maximum does not change.",
+        chgWatchRowReturn: "pause of {n} days since {f} · back · {g} of 3 days",
+        chgWatchRowShort: "pause of {n} days since {f} · {g} of 3 days",
         chgIdleRow: "{n} days · since {f} · last activity {l}",
         chgIdleIspAll: "ISP: 0 MWh on all days",
         chgIdleIspPart: "ISP: 0 MWh on the last {n} days",

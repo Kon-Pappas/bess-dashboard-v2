@@ -1766,12 +1766,28 @@ function changeHtml(c, withUnit) {
     return `<li class="py-2"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-1"><span class="text-slate-400 tabular-nums text-sm">${escapeHtml(when)}</span>${unit}<span class="text-xs font-semibold ${CHANGE_CLASS[c.kind] || 'text-slate-300'}">${escapeHtml(changeKindText(c.kind))}</span>${cls}${pend}</div><div class="text-xs text-slate-300 mt-0.5">${escapeHtml(changeDetail(c))}</div>${shared}</li>`;
 }
 
+// D104: οι μεμονωμένες κινήσεις μέσα σε μια στάση, ως κείμενο (παλιά αρχεία χωρίς το πεδίο: τίποτα)
+function capMovesText(u) {
+    const T = TT();
+    return (u.idle_moves || []).map(m => {
+        const parts = [];
+        if (m.ch > 0) parts.push(fillTpl(T.capMoveCh, { v: fmtN(m.ch) }));
+        if (m.di > 0) parts.push(fillTpl(T.capMoveDi, { v: fmtN(m.di) }));
+        return capDay(m.date) + ': ' + parts.join(', ') + (m.nc ? ' (' + T.capMoveNc + ')' : '');
+    });
+}
+function capWatchText(u) {
+    const T = TT();
+    return fillTpl(u.watch_why === 'return' ? T.capWatchReturn : T.capWatchShort, { n: u.watch_days, f: capDay(u.watch_from), g: u.watch_good });
+}
+
 // Η μία γραμμή κάτω από το όνομα της μονάδας στη λίστα: ό,τι χρειάζεται να δεις χωρίς να ανοίξεις την καρτέλα
 function capTag(u) {
     const T = TT(), pn = u.pending || {};
     const pend = pn.power || pn.energy;
     if (pend) return { text: fillTpl(T.capTagPendingMax, { n: Math.max((pn.power || {}).days || 0, (pn.energy || {}).days || 0) }), cls: 'text-orange-400' };
     if (u.idle_days > 0) return { text: fillTpl(T.capTagIdle, { n: u.idle_days }), cls: 'text-amber-300 font-bold' };   // 7+ ημέρες χωρίς δραστηριότητα (D93): τονίζεται και πριν από το commissioning
+    if (u.watch_why) return { text: T.capTagWatch, cls: 'text-sky-300' };   // D104: ουδέτερη ένδειξη επιτήρησης (όχι βλάβη)
     const recent = (u.changes || []).filter(c => c.confirmed && daysBefore(c.since || c.date) <= 30).pop();
     if (recent) return { text: fillTpl(T.capTagUpgrade, { d: capDay(recent.since || recent.date) }), cls: 'text-lime-400' };
     if (u.status === 'commissioning') return { text: fillTpl(T.capTagCommissioning, { n: u.commissioning_day, t: 40 }), cls: 'text-slate-400' };
@@ -1804,6 +1820,10 @@ function capDetailHtml(u, canvasId, withTitle) {
         // D95: ποτέ «δεν εκτελέστηκε»: μια ροή εκτός ISP (ενδοημερήσια, aFRR, mFRR) θα φαινόταν στο SCADA. Γράφουμε μόνο ότι το ISP προγραμμάτισε 0 MWh.
         if (u.idle_isp_all) notes.push(`<p class="text-[11px] text-slate-300 mt-1">${escapeHtml(T.capIdleIspAll)}</p>`);
         else if (u.idle_isp_zero > 0) notes.push(`<p class="text-[11px] text-slate-300 mt-1">${escapeHtml(fillTpl(T.capIdleIspPart, { n: u.idle_isp_zero }))}</p>`);
+        const mv = capMovesText(u);
+        if (mv.length) notes.push(`<p class="text-[11px] text-slate-400 mt-1">${escapeHtml(T.capMovesTitle)}</p><ul class="text-[11px] text-slate-300 list-disc pl-4">${mv.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`);
+    } else if (u.watch_why) {
+        notes.push(`<p class="text-[11px] text-sky-300 font-semibold mt-2">${escapeHtml(capWatchText(u))}</p>`);
     }
     const ch = (u.changes || []).filter(c => c.confirmed).slice().reverse();
     const changes = `<div class="text-xs font-semibold text-slate-300 mt-4 mb-1">${escapeHtml(T.capUnitChangesTitle)}</div>`
@@ -2024,9 +2044,18 @@ function renderChangesTab() {
         document.getElementById('chgIdleTitle').textContent = T.chgIdleTitle; document.getElementById('chgIdleSub').textContent = T.chgIdleSub;
         document.getElementById('chgIdleList').innerHTML = idleUnits.map(u => {
             const isp = u.idle_isp_all ? T.chgIdleIspAll : (u.idle_isp_zero > 0 ? fillTpl(T.chgIdleIspPart, { n: u.idle_isp_zero }) : '');
-            return `<li class="py-1.5"><div class="flex flex-wrap items-baseline gap-x-2"><button type="button" data-cap-unit="${escapeHtml(u.unit)}" class="font-bold text-slate-100 hover:text-amber-200">${escapeHtml(u.unit)}</button><span class="text-xs font-semibold text-amber-300">${escapeHtml(fillTpl(T.chgIdleRow, { n: u.idle_days, f: capDay(u.idle_from), l: u.last_active ? capDay(u.last_active) : '–' }))}</span></div>${isp ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(isp)}</div>` : ''}</li>`;
+            const mv = capMovesText(u);
+            return `<li class="py-1.5"><div class="flex flex-wrap items-baseline gap-x-2"><button type="button" data-cap-unit="${escapeHtml(u.unit)}" class="font-bold text-slate-100 hover:text-amber-200">${escapeHtml(u.unit)}</button><span class="text-xs font-semibold text-amber-300">${escapeHtml(fillTpl(T.chgIdleRow, { n: u.idle_days, f: capDay(u.idle_from), l: u.last_active ? capDay(u.last_active) : '–' }))}</span></div>${isp ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(isp)}</div>` : ''}${mv.length ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(T.capMovesTitle)}</div><ul class="text-[11px] text-slate-300 list-disc pl-5">${mv.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : ''}</li>`;
         }).join('');
         idleBox.querySelectorAll('[data-cap-unit]').forEach(b => b.addEventListener('click', () => openUnitInCapacity(b.dataset.capUnit)));
+    }
+    const watchUnits = capacityData.units.filter(u => u.watch_why && !(u.idle_days > 0)).sort((a, b) => a.unit.localeCompare(b.unit));
+    const watchBox = document.getElementById('chgWatchBox');
+    if (watchBox) {
+        watchBox.classList.toggle('hidden', !watchUnits.length);
+        document.getElementById('chgWatchTitle').textContent = T.chgWatchTitle; document.getElementById('chgWatchSub').textContent = T.chgWatchSub;
+        document.getElementById('chgWatchList').innerHTML = watchUnits.map(u => `<li class="py-1.5"><div class="flex flex-wrap items-baseline gap-x-2"><button type="button" data-cap-unit="${escapeHtml(u.unit)}" class="font-bold text-slate-100 hover:text-sky-200">${escapeHtml(u.unit)}</button><span class="text-xs font-semibold text-sky-300">${escapeHtml(fillTpl(u.watch_why === 'return' ? T.chgWatchRowReturn : T.chgWatchRowShort, { n: u.watch_days, f: capDay(u.watch_from), g: u.watch_good }))}</span></div></li>`).join('');
+        watchBox.querySelectorAll('[data-cap-unit]').forEach(b => b.addEventListener('click', () => openUnitInCapacity(b.dataset.capUnit)));
     }
     const ul = document.getElementById('chgList');
     ul.innerHTML = list.length ? list.map(c => changeHtml(c, true)).join('') : `<li class="py-3 text-sm text-slate-500">${escapeHtml(T.chgListNone)}</li>`;
