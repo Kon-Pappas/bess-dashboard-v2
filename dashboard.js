@@ -279,9 +279,10 @@ function getPrevDayLastPrice(dateStr, mcpData, fallback) {
 }
 
 // Επιστρέφει { 'YYYY-MM-DD': MWh } με τη φόρτιση BESS σε ώρες όπου η (ευθυγραμμισμένη) τιμή MCP <= όριο.
-// Αποφυγή περικοπών σε δύο στρώματα (D67). Και τα δύο μετρούν φόρτιση BESS ανά ημέρα:
-//   core = ώρες με τιμή MCP <= CURTAILMENT_PRICE_THRESHOLD (εδώ το ISP δείχνει σχεδόν πάντα πλεόνασμα)
-//   ext  = ώρες με υπολειπόμενο πλεόνασμα ISP >= SURPLUS_HOUR_MIN_MWH αλλά τιμή πάνω από το όριο (με επιφύλαξη)
+// Αποφυγή περικοπών (D67, αναθεωρημένο στο D107). Μετράει φόρτιση BESS ανά ημέρα:
+//   core = ώρες με τιμή MCP <= CURTAILMENT_PRICE_THRESHOLD (εδώ το ISP δείχνει σχεδόν πάντα πλεόνασμα): ΜΟΝΟ αυτό προσμετράται ως αποφυγή περικοπών
+//   ext  = ώρες με υπολειπόμενο πλεόνασμα ISP >= SURPLUS_HOUR_MIN_MWH αλλά τιμή πάνω από το όριο: ΕΝΗΜΕΡΩΤΙΚΟ, δεν προσμετράται (D107)·
+//          σπάει σε ζώνες τιμής extB = [5–50, 50–100, >100 €/MWh] για το tooltip
 // Η στοίχιση ωρών (MCP, ISP) ακολουθεί τον διακόπτη μίας ώρας, όπως στα άλλα tabs.
 function computeAvoidedLayersByDate(selectedMonth) {
     const out = {};
@@ -306,12 +307,14 @@ function computeAvoidedLayersByDate(selectedMonth) {
         for (let h = 1; h <= nH; h++) {
             const v = parseFloat(row[(h < 10 ? '0' + h : h) + ':00']);
             if (isNaN(v) || v >= 0) continue;
+            const p = prices[h - 1];
             let layer = null;
-            if (prices[h - 1] <= CURTAILMENT_PRICE_THRESHOLD) layer = 'core';
+            if (p <= CURTAILMENT_PRICE_THRESHOLD) layer = 'core';
             else if (surp && localHourValue(surp, prevSurp, h - 1, marketShift) >= SURPLUS_HOUR_MIN_MWH) layer = 'ext';
             if (layer) {
-                if (!out[date]) out[date] = { core: 0, ext: 0 };
+                if (!out[date]) out[date] = { core: 0, ext: 0, extB: [0, 0, 0] };
                 out[date][layer] += -v;
+                if (layer === 'ext') out[date].extB[p <= 50 ? 0 : p <= 100 ? 1 : 2] += -v;
             }
         }
     });
@@ -725,22 +728,23 @@ function updateMonthlyDashboard() {
     const eta = monthCharge > 0 ? Math.min(1, monthDischarge / monthCharge) : 0;
 
     const dates = Object.keys(daily).sort();
-    const labels = [], S = { gross: [], net: [], core: [], ext: [] };
-    let cg = 0, cc = 0, ce = 0;
+    const labels = [], S = { gross: [], net: [], core: [], ext: [], b1: [], b2: [], b3: [] };
+    let cg = 0, cc = 0, ce = 0, cb = [0, 0, 0];
     dates.forEach(date => {
         const parts = date.split('-');
         labels.push(parts.length >= 3 ? `${parts[2]}/${parts[1]}` : date);
-        const l = layers[date] || { core: 0, ext: 0 };
+        const l = layers[date] || { core: 0, ext: 0, extB: [0, 0, 0] };
         cg += daily[date].discharge; cc += l.core; ce += l.ext;
-        S.gross.push(cg); S.core.push(cc); S.ext.push(ce);
-        S.net.push(Math.min(cg, (cc + ce) * eta));       // το καθαρό δεν ξεπερνά ποτέ το ανώτατο
+        cb = cb.map((x, k) => x + l.extB[k]);
+        S.gross.push(cg); S.core.push(cc); S.ext.push(ce); S.b1.push(cb[0]); S.b2.push(cb[1]); S.b3.push(cb[2]);
+        S.net.push(Math.min(cg, cc * eta));              // D107: το καθαρό χτίζεται ΜΟΝΟ από τον πυρήνα (τιμή ≤ 5 €) και δεν ξεπερνά το ανώτατο
     });
     const netNow = S.net.length ? S.net[S.net.length - 1] : 0;
 
     const put = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
     put('kpiMonthlyDischarge', formatMWh(cg)); put('kpiMonthlyDischarge_mob', formatMWh(cg));
     put('kpiMonthlyCharge', formatMWh(cc));    put('kpiMonthlyCharge_mob', formatMWh(cc));
-    const netSub = fillTpl(T.kpiNetSub, { v: formatMWh(netNow) }), upSub = fillTpl(T.kpiUpToSub, { v: formatMWh(cc + ce) });
+    const netSub = fillTpl(T.kpiNetSub, { v: formatMWh(netNow) }), upSub = fillTpl(T.kpiUpToSub, { v: formatMWh(ce) });
     put('kpiMonthlyDischargeSub', netSub); put('kpiMonthlyDischargeSub_mob', netSub);
     put('kpiMonthlyChargeSub', upSub);     put('kpiMonthlyChargeSub_mob', upSub);
 
@@ -771,7 +775,7 @@ function renderMonthlyCharts(labels, dates, S) {
         }
     });
 
-    // Γράφημα 2: αποφυγή περικοπών σε δύο στρώματα (D67): πυρήνας (τιμή ≤ 5 €) και πρόσθετο (πλεόνασμα ISP, τιμή > 5 €)
+    // Γράφημα 2 (D107): πυρήνας = αποφυγή περικοπών (τιμή ≤ 5 €)· το στρώμα πάνω από αυτόν είναι ενημερωτικό (πλεόνασμα ISP, τιμή > 5 €), δεν προσμετράται
     const ctxCharge = document.getElementById('monthlyChargeChart').getContext('2d');
     if (monthlyChargeChartInst) monthlyChargeChartInst.destroy();
     monthlyChargeChartInst = new Chart(ctxCharge, {
@@ -786,10 +790,12 @@ function renderMonthlyCharts(labels, dates, S) {
                 const dc = dayOf(S.core, i), de = dayOf(S.ext, i);
                 const days = (dc >= 0.5 ? tipRow(T.tipDay + ': ' + T.layerCoreShort, fmtN(dc), null, { unit: 'MWh' }) : '')
                            + (de >= 0.5 ? tipRow(T.tipDay + ': ' + T.layerExtShort, fmtN(de), null, { unit: 'MWh' }) : '');
+                const band = (arr, label) => (arr[i] >= 0.5 ? tipRow('  ' + label, fmtN(arr[i]), null, { unit: 'MWh' }) : '');
                 return tipHead(fmtDay(dates[i]))
                     + tipRow(T.layerCoreTip, fmtN(S.core[i]), COLORS.charge, { strong: true, unit: 'MWh' })
+                    + tipRule
                     + tipRow(T.layerExtTip, fmtN(S.ext[i]), rgba(COLORS.charge, 0.45), { unit: 'MWh' })
-                    + tipRow(T.tipTotal, fmtN(S.core[i] + S.ext[i]), null, { unit: 'MWh' })
+                    + band(S.b1, T.layerBand1) + band(S.b2, T.layerBand2) + band(S.b3, T.layerBand3)
                     + (days ? tipRule + days : '');
             }) },
             scales: { x: { grid: { display: false } }, y: { stacked: true, grid: { color: '#334155' }, ticks: yTicks, title: { display: true, text: 'MWh' } } }

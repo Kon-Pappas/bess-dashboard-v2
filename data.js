@@ -84,7 +84,7 @@ const i18n = {
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="monthly" style="scroll-margin-top:8px">Μηνιαίος αντίκτυπος</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
-                <li><strong class="text-slate-200">Αποφυγή περικοπών:</strong> δύο στρώματα. Πυρήνας: φόρτιση με τιμή MCP ≤ 5 €/MWh. Πρόσθετο, με επιφύλαξη: φόρτιση σε ώρες με πλεόνασμα στο ISP αλλά τιμή > 5 €. Η υποκατάσταση θερμικών δείχνεται ως ανώτατο όριο και ως καθαρή εκτίμηση.</li>
+                <li><strong class="text-slate-200">Αποφυγή περικοπών:</strong> προσμετράται μόνο η φόρτιση με τιμή MCP ≤ 5 €/MWh (πυρήνας). Η φόρτιση σε ώρες με πλεόνασμα στο ISP αλλά τιμή > 5 € εμφανίζεται ενημερωτικά, χωρίς να προσμετράται. Η υποκατάσταση θερμικών δείχνεται ως ανώτατο όριο και ως καθαρή εκτίμηση.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="surplus" style="scroll-margin-top:8px">Πλεόνασμα &amp; ευελιξία</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -128,9 +128,9 @@ const i18n = {
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="monthly" style="scroll-margin-top:8px">Μηνιαίος αντίκτυπος</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
                 <li><strong class="text-slate-200">Υποκατάσταση θερμικών, ανώτατο:</strong> υποθέτει ότι κάθε MWh αποφόρτισης BESS υποκαθιστά ακριβότερη θερμική παραγωγή (φυσικό αέριο ή λιγνίτη). Είναι ανώτατο όριο, γιατί η ενέργεια που φορτίστηκε από ακριβές ώρες απλώς μεταφέρεται σε άλλη ώρα.</li>
-                <li><strong class="text-slate-200">Υποκατάσταση θερμικών, καθαρή εκτίμηση:</strong> μετράει μόνο την ενέργεια που φορτίστηκε από πλεόνασμα ΑΠΕ (και τα δύο στρώματα της αποφυγής περικοπών) επί την απόδοση του μήνα (εκφόρτιση ÷ φόρτιση όλων των μονάδων). Υποθέτει ότι η ενέργεια των μπαταριών εκφορτίζεται αναλογικά με το πώς φορτίστηκε.</li>
+                <li><strong class="text-slate-200">Υποκατάσταση θερμικών, καθαρή εκτίμηση:</strong> μετράει μόνο την ενέργεια που φορτίστηκε με τιμή ≤ 5 €/MWh (ο πυρήνας της αποφυγής περικοπών, όχι το ενημερωτικό στρώμα) επί την απόδοση του μήνα (εκφόρτιση ÷ φόρτιση όλων των μονάδων). Υποθέτει ότι η ενέργεια των μπαταριών εκφορτίζεται αναλογικά με το πώς φορτίστηκε.</li>
                 <li><strong class="text-slate-200">Αποφυγή περικοπών ΑΠΕ, πυρήνας:</strong> φόρτιση σε ώρες με τιμή MCP ≤ 5 €/MWh, δηλαδή όταν η παραγωγή ΑΠΕ ξεπερνά όσα μπορεί να απορροφήσει η αγορά και η τιμή πέφτει περίπου στο μηδέν. Τότε το ISP δείχνει σχεδόν πάντα πλεόνασμα (στα δεδομένα Ιουνίου–Νοεμβρίου 2026, έως 11/11, στο 99% αυτών των ωρών). Το όριο των 5 € είναι σταθερό.</li>
-                <li><strong class="text-slate-200">Αποφυγή περικοπών ΑΠΕ, πρόσθετο στρώμα (με επιφύλαξη):</strong> φόρτιση σε ώρες που το ISP δείχνει υπολειπόμενο πλεόνασμα (τουλάχιστον 1 MWh) αλλά η τιμή είναι πάνω από 5 €. Είναι περίπου οι μισές από τις ώρες πλεονάσματος. Η αιτία δεν φαίνεται στα δεδομένα: μπορεί να είναι ενημερωμένες προβλέψεις μετά την Αγορά Επόμενης Ημέρας ή τοπικοί περιορισμοί του δικτύου. Η φόρτιση σε ώρες χωρίς πλεόνασμα και με υψηλή τιμή (π.χ. νυχτερινό arbitrage) δεν μετράει.</li>
+                <li><strong class="text-slate-200">Ενημερωτικό στρώμα (δεν προσμετράται):</strong> φόρτιση σε ώρες που το ISP δείχνει υπολειπόμενο πλεόνασμα (τουλάχιστον 1 MWh) αλλά η τιμή είναι πάνω από 5 €. Δεν το προσμετράμε ως αποφυγή περικοπών, γιατί η τιμή δεν δείχνει πίεση από ΑΠΕ: σε ώρες ηλιοφάνειας με πλεόνασμα ISP, η ένδειξη περικοπής του live-greekpower (πτώση του ποσοστού ΑΠΕ) εμφανίστηκε στο 34% των ωρών με τιμή ≤ 5 € και μόλις στο 6–8% των ωρών με τιμή > 5 € (Σεπ–Δεκ 2026), και τον Νοέμβριο η πλειονότητα αυτής της φόρτισης έγινε με τιμές πάνω από 100 €. Η ένδειξη του live είναι ευρετική και δεν είναι επίσημο στοιχείο περικοπής. Δεν γνωρίζουμε αν μέρος του πλεονάσματος περικόπηκε τελικά. Το tooltip το δείχνει σε ζώνες τιμής (5–50, 50–100, > 100 €/MWh). Η φόρτιση σε ώρες χωρίς πλεόνασμα και με υψηλή τιμή (π.χ. νυχτερινό arbitrage) δεν μετράει.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="surplus" style="scroll-margin-top:8px">Πλεόνασμα &amp; ευελιξία</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -195,9 +195,9 @@ const i18n = {
         schedIsp: "Προγραμματισμένο (ISP)",
         actScada: "Πραγματικό (SCADA)",
         monthlyDischargeTitle: "Υποκατάσταση θερμικών μονάδων: ανώτατο και καθαρό (αθροιστικά)",
-        monthlyDischargeSub: "Δεδομένα SCADA. Ανώτατο: όλη η εκφόρτιση ως υποκατάσταση λιγνίτη ή αερίου. Καθαρό: μόνο η ενέργεια που φορτίστηκε από πλεόνασμα ΑΠΕ (και τα δύο στρώματα παρακάτω), επί την απόδοση του μήνα.",
-        monthlyChargeTitle: "Πιθανή αποφυγή περικοπών ΑΠΕ (αθροιστική φόρτιση, δύο στρώματα)",
-        monthlyChargeSub: "Δεδομένα SCADA. Πυρήνας: τιμή ≤ 5 €/MWh, όπου το ISP σχεδόν πάντα δείχνει πλεόνασμα. Πρόσθετο, με επιφύλαξη: πλεόνασμα στο ISP αλλά τιμή > 5 €. Η αιτία δεν φαίνεται στα δεδομένα.",
+        monthlyDischargeSub: "Δεδομένα SCADA. Ανώτατο: όλη η εκφόρτιση ως υποκατάσταση λιγνίτη ή αερίου. Καθαρό: μόνο η ενέργεια που φορτίστηκε με τιμή ≤ 5 €/MWh (ο πυρήνας του γραφήματος παρακάτω), επί την απόδοση του μήνα.",
+        monthlyChargeTitle: "Πιθανή αποφυγή περικοπών ΑΠΕ (αθροιστική φόρτιση)",
+        monthlyChargeSub: "Δεδομένα SCADA. Προσμετράται μόνο ο πυρήνας: φόρτιση με τιμή ≤ 5 €/MWh, όπου το ISP σχεδόν πάντα δείχνει πλεόνασμα. Το διακεκομμένο στρώμα πάνω από αυτόν είναι ενημερωτικό: φόρτιση σε ώρες πλεονάσματος ISP με τιμή > 5 €, που δεν προσμετράται.",
         kpiLabelAvoided: "Μηνιαία αποφυγή",
         kpiLabelDisplaced: "Μηνιαία υποκατάσταση",
         surplusStackedTitle: "Ημερήσιο πλεόνασμα και απορρόφηση από την ευελιξία (MWh)",
@@ -360,14 +360,15 @@ const i18n = {
         lblGross: "Ανώτατο (όλη η εκφόρτιση)",
         lblNet: "Καθαρό (εκτίμηση)",
         layerCore: "Πυρήνας: τιμή ≤ 5 €/MWh",
-        layerExt: "Πρόσθετο: πλεόνασμα ISP, τιμή > 5 €",
+        layerExt: "Ενημερωτικό: πλεόνασμα ISP, τιμή > 5 €",
         layerCoreShort: "πυρήνας",
-        layerExtShort: "πρόσθετο",
+        layerExtShort: "ενημερωτικό",
         layerCoreTip: "Πυρήνας (τιμή ≤ 5 €)",
-        layerExtTip: "Πρόσθετο (ISP, τιμή > 5 €)",
+        layerExtTip: "Ενημερωτικό, δεν προσμετράται (ISP, τιμή > 5 €)",
+        layerBand1: "5–50 €/MWh", layerBand2: "50–100 €/MWh", layerBand3: "> 100 €/MWh",
         toTop: "Επιστροφή επάνω: ημερομηνία, μεθοδολογία και καρτέλες",
         kpiNetSub: "καθαρή εκτίμηση: {v} MWh",
-        kpiUpToSub: "έως {v} MWh με το πρόσθετο στρώμα",
+        kpiUpToSub: "δεν προσμετρώνται {v} MWh σε ώρες πλεονάσματος ISP με τιμή > 5 €",
         capChangeUp: "Αναβάθμιση",
         capPending: "Προς επιβεβαίωση",
         capChangePower: "Ισχύς",
@@ -428,7 +429,7 @@ const i18n = {
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="monthly" style="scroll-margin-top:8px">Monthly Impact</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
-                <li><strong class="text-slate-200">Avoided curtailment:</strong> two layers. Core: charging at an MCP price ≤ €5/MWh. Additional, with reservation: charging in hours with an ISP surplus but a price > €5. Thermal displacement is shown as an upper bound and as a net estimate.</li>
+                <li><strong class="text-slate-200">Avoided curtailment:</strong> only charging at an MCP price ≤ €5/MWh counts (core). Charging in hours with an ISP surplus but a price > €5 is shown as information and is not counted. Thermal displacement is shown as an upper bound and as a net estimate.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="surplus" style="scroll-margin-top:8px">Surplus &amp; Flexibility</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -472,9 +473,9 @@ const i18n = {
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="monthly" style="scroll-margin-top:8px">Monthly Impact</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
                 <li><strong class="text-slate-200">Thermal displacement, upper bound:</strong> assumes every MWh of BESS discharge displaces more expensive thermal generation (gas or lignite). It is an upper bound, because energy charged in expensive hours is only moved to another hour.</li>
-                <li><strong class="text-slate-200">Thermal displacement, net estimate:</strong> counts only the energy charged from RES surplus (both layers of the avoided curtailment) times the efficiency of the month (discharge ÷ charge of all units). It assumes that the energy of the batteries is discharged in proportion to how it was charged.</li>
+                <li><strong class="text-slate-200">Thermal displacement, net estimate:</strong> counts only the energy charged at a price ≤ €5/MWh (the core of the avoided curtailment, not the informative layer) times the efficiency of the month (discharge ÷ charge of all units). It assumes that the energy of the batteries is discharged in proportion to how it was charged.</li>
                 <li><strong class="text-slate-200">Avoided RES curtailment, core:</strong> charging in hours with an MCP price ≤ €5/MWh, i.e. when RES output exceeds what the market can absorb and the price falls to about zero. The ISP then almost always shows a surplus (in the June–November 2026 data, to 11/11, in 99% of those hours). The €5 threshold is fixed.</li>
-                <li><strong class="text-slate-200">Avoided RES curtailment, additional layer (with reservation):</strong> charging in hours when the ISP shows a residual surplus (at least 1 MWh) but the price is above €5. These are about half of all surplus hours. The cause is not visible in the data: it may be updated forecasts after the Day-Ahead Market or local grid constraints. Charging in hours without a surplus and with a high price (e.g. overnight arbitrage) does not count.</li>
+                <li><strong class="text-slate-200">Informative layer (not counted):</strong> charging in hours when the ISP shows a residual surplus (at least 1 MWh) but the price is above €5. We do not count it as avoided curtailment because the price does not show RES pressure: in sunny hours with an ISP surplus, the curtailment hint of live-greekpower (a drop in the RES share) appeared in 34% of the hours with a price ≤ €5 and in only 6–8% of the hours with a price > €5 (Sep–Dec 2026), and in November most of this charging happened at prices above €100. The live hint is a heuristic and not official curtailment data. We do not know whether part of the surplus was finally curtailed. The tooltip shows it in price bands (€5–50, €50–100, > €100/MWh). Charging in hours without a surplus and with a high price (e.g. overnight arbitrage) does not count.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="surplus" style="scroll-margin-top:8px">Surplus &amp; Flexibility</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -539,9 +540,9 @@ const i18n = {
         schedIsp: "Scheduled (ISP)",
         actScada: "Actual (SCADA)",
         monthlyDischargeTitle: "Thermal displacement: upper bound and net (cumulative)",
-        monthlyDischargeSub: "SCADA data. Upper bound: all discharge as displacing lignite or gas. Net: only the energy charged from RES surplus (both layers below), times the efficiency of the month.",
-        monthlyChargeTitle: "Potential avoided RES curtailment (cumulative charge, two layers)",
-        monthlyChargeSub: "SCADA data. Core: price ≤ €5/MWh, where the ISP almost always shows a surplus. Additional, with reservation: ISP surplus but price > €5. The cause is not visible in the data.",
+        monthlyDischargeSub: "SCADA data. Upper bound: all discharge as displacing lignite or gas. Net: only the energy charged at a price ≤ €5/MWh (the core of the chart below), times the efficiency of the month.",
+        monthlyChargeTitle: "Potential avoided RES curtailment (cumulative charge)",
+        monthlyChargeSub: "SCADA data. Only the core counts: charging at a price ≤ €5/MWh, where the ISP almost always shows a surplus. The dashed layer above it is informative: charging in hours with an ISP surplus but a price > €5, which is not counted.",
         kpiLabelAvoided: "Monthly avoided",
         kpiLabelDisplaced: "Monthly displaced",
         surplusStackedTitle: "Daily Energy Surplus & Flexibility Absorption (MWh)",
@@ -704,14 +705,15 @@ const i18n = {
         lblGross: "Upper bound (all discharge)",
         lblNet: "Net (estimate)",
         layerCore: "Core: price ≤ €5/MWh",
-        layerExt: "Additional: ISP surplus, price > €5",
+        layerExt: "Informative: ISP surplus, price > €5",
         layerCoreShort: "core",
-        layerExtShort: "additional",
+        layerExtShort: "informative",
         layerCoreTip: "Core (price ≤ €5)",
-        layerExtTip: "Additional (ISP, price > €5)",
+        layerExtTip: "Informative, not counted (ISP, price > €5)",
+        layerBand1: "€5–50/MWh", layerBand2: "€50–100/MWh", layerBand3: "> €100/MWh",
         toTop: "Back to top: date, methodology and tabs",
         kpiNetSub: "net estimate: {v} MWh",
-        kpiUpToSub: "up to {v} MWh with the additional layer",
+        kpiUpToSub: "{v} MWh not counted, in ISP surplus hours with a price > €5",
         capChangeUp: "Upgrade",
         capPending: "To be confirmed",
         capChangePower: "Power",

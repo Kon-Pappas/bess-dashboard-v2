@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Έλεγχος του κανόνα «αποφυγή περικοπών» του tab Μηνιαίος αντίκτυπος (docs/DECISIONS.md, D67).
+Έλεγχος του κανόνα «αποφυγή περικοπών» του tab Μηνιαίος αντίκτυπος (docs/DECISIONS.md, D67, αναθεωρημένο στο D107: μόνο ο πυρήνας προσμετράται).
 
 Για κάθε ώρα της αγοράς συγκρίνει την τιμή MCP με το υπολειπόμενο πλεόνασμα του ISP και δείχνει:
   • πόσο συμφωνούν (ώρες με τιμή <= 5 €/MWh που έχουν πλεόνασμα ISP, και ώρες με πλεόνασμα ISP και τιμή > 5 €),
@@ -36,7 +36,7 @@ def main():
     nxt = lambda s: (date.fromisoformat(s) + timedelta(1)).isoformat()
 
     cells = defaultdict(lambda: {"hours": 0, "bess": 0.0})
-    layers = defaultdict(lambda: {"core": 0.0, "ext": 0.0, "all": 0.0})
+    layers = defaultdict(lambda: {"core": 0.0, "ext": 0.0, "ext5_50": 0.0, "ext50_100": 0.0, "ext100": 0.0, "all": 0.0})
     cheap = cheap_with_surplus = surplus_hours = 0
     for k in sorted(set(surplus) & set(price)):
         for m in range(24):
@@ -61,6 +61,7 @@ def main():
                     layers[k[:7]]["core"] += b
                 elif has_s:
                     layers[k[:7]]["ext"] += b
+                    layers[k[:7]]["ext5_50" if p <= 50 else "ext50_100" if p <= 100 else "ext100"] += b   # D107
     out = {"cells": {k: {"hours": v["hours"], "bess_mwh": round(v["bess"])} for k, v in cells.items()},
            "cheap_hours": cheap, "cheap_with_isp_surplus": cheap_with_surplus,
            "share_of_cheap_hours_with_surplus_pct": round(cheap_with_surplus / max(cheap, 1) * 100, 1),
@@ -74,9 +75,9 @@ def main():
     print(f"Ώρες με πλεόνασμα ISP: {surplus_hours}, από αυτές με τιμή ≤ {PRICE_LIMIT:g}: {out['share_of_surplus_hours_cheap_pct']}%")
     for k, v in out["cells"].items():
         print(f"  {k:32s} {v['hours']:5d} ώρες   φόρτιση BESS {v['bess_mwh']:>8,} MWh")
-    print("\nΦόρτιση BESS ανά μήνα (MWh): πυρήνας (τιμή ≤ 5) | πρόσθετο (πλεόνασμα ISP, τιμή > 5) | όλη η φόρτιση")
+    print("\nΦόρτιση BESS ανά μήνα (MWh): πυρήνας (τιμή ≤ 5, προσμετράται) | ενημερωτικό (πλεόνασμα ISP, τιμή > 5, δεν προσμετράται) · ζώνες 5–50 / 50–100 / >100 € | όλη η φόρτιση")
     for m, x in out["months"].items():
-        print(f"  {m}   {x['core']:>8,} | {x['ext']:>8,} | {x['all']:>8,}")
+        print(f"  {m}   {x['core']:>8,} | {x['ext']:>8,} · {x['ext5_50']:>7,} / {x['ext50_100']:>7,} / {x['ext100']:>7,} | {x['all']:>8,}")
 
 
 if __name__ == "__main__":
