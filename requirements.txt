@@ -5,6 +5,7 @@ pandas==3.1.0
 numpy==2.4.6
 openpyxl==3.1.5
 xlrd==2.0.2
+python-calamine==0.10.0   # μόνο για τον έλεγχο σκιάς του κινητήρα Excel (D108)· δεν αλλάζει το αποτέλεσμα
 # εξαρτήσεις των παραπάνω
 charset_normalizer==3.5.2
 idna==3.20
