@@ -147,7 +147,7 @@ const i18n = {
                 <li><strong class="text-slate-200">Έσοδα:</strong> αποκλειστικά από την Αγορά Επόμενης Ημέρας (DAM). Ως λήπτης τιμής (price-taker), κάθε μονάδα αγοράζει και πουλά στο MCP: ωριαίο καθαρό ποσό (αποφόρτιση − φόρτιση) × MCP. Δεν περιλαμβάνονται έσοδα από την Αγορά Εξισορρόπησης, τις Επικουρικές Υπηρεσίες (FCR, aFRR) ή μηχανισμούς ισχύος.</li>
                 <li><strong class="text-slate-200">Αντιστοίχιση ωρών:</strong> με ενεργή την ευθυγράμμιση, η ώρα SCADA h αποτιμάται με την τιμή της ώρας h−1 (η ώρα 1 με την ώρα 24 της προηγούμενης ημέρας). Χωρίς αυτήν, με την ίδια ώρα. Η διαφορά στο P&amp;L ανά μήνα είναι ενδεικτικά 10–17% σε σχέση με τον υπολογισμό χωρίς ευθυγράμμιση (12,5% για Ιούνιο–Σεπτέμβριο· ο Ιούνιος ξεχωρίζει, με λίγες μονάδες).</li>
                 <li><strong class="text-slate-200">Τι δεν περιλαμβάνεται:</strong> χρεώσεις δικτύου, φόροι, κόστος λειτουργίας και φθοράς, χρηματοδοτικό κόστος. Το P&amp;L είναι ακαθάριστη εκτίμηση αξίας ενέργειας, όχι λογιστικό αποτέλεσμα.</li>
-                <li><strong class="text-slate-200">Διαθέσιμο spread:</strong> θεωρητικό όριο, μόνο από τις τιμές MCP της ημέρας. Για μπαταρία 2 ή 4 ωρών: φόρτιση σε ένα συνεχόμενο παράθυρο N ωρών, εκφόρτιση σε ένα μεταγενέστερο παράθυρο N ωρών χωρίς επικάλυψη, με τέλεια πρόβλεψη και απόδοση 87,5% (ο μέσος όρος του 85%, που είναι η συνήθης εκτίμηση, και του 90%, που μετράμε στο SCADA). Το αποτέλεσμα είναι €/MWh που φορτίστηκε και δεν πηγαίνει ποτέ κάτω από 0. Είναι ένα ανώτατο όριο της αγοράς, όχι το αποτέλεσμα μιας μονάδας: δεν περιλαμβάνει κύκλο που περνά τα μεσάνυχτα, επικουρικές υπηρεσίες, χρεώσεις, φθορά ή επίδραση της ίδιας της μπαταρίας στην τιμή. Μονάδα που κάνει δύο κύκλους την ημέρα μπορεί να ξεπεράσει το όριο ενός κύκλου. Υπολογίζεται μόνο για ημέρες με πλήρεις τιμές MCP (23 έως 25 ώρες).</li>
+                <li><strong class="text-slate-200">Διαθέσιμο spread:</strong> θεωρητικό όριο, μόνο από τις τιμές MCP της ημέρας. Για μπαταρία 2 ή 4 ωρών: φόρτιση στις N φθηνότερες ώρες και εκφόρτιση στις N ακριβότερες ώρες που ακολουθούν (οι ώρες δεν χρειάζεται να είναι διαδοχικές, αρκεί όλη η φόρτιση να προηγείται της εκφόρτισης), ένας κύκλος την ημέρα, με τέλεια πρόβλεψη και απόδοση 87,5% (ο μέσος όρος του 85%, που είναι η συνήθης εκτίμηση, και του 90%, που μετράμε στο SCADA). Το αποτέλεσμα είναι €/MWh που φορτίστηκε και δεν πηγαίνει ποτέ κάτω από 0. Είναι ένα ανώτατο όριο της αγοράς, όχι το αποτέλεσμα μιας μονάδας: δεν περιλαμβάνει κύκλο που περνά τα μεσάνυχτα, επικουρικές υπηρεσίες, χρεώσεις, φθορά ή επίδραση της ίδιας της μπαταρίας στην τιμή. Μονάδα που κάνει δύο κύκλους την ημέρα μπορεί να ξεπεράσει το όριο ενός κύκλου. Υπολογίζεται μόνο για ημέρες με πλήρεις τιμές MCP (23 έως 25 ώρες).</li>
             </ul>
                         <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="capacity" style="scroll-margin-top:8px">Χωρητικότητα και διάρκεια</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -382,10 +382,10 @@ const i18n = {
         arbitrageChartSub: "Αρνητικές τιμές = φόρτιση, θετικές τιμές = αποφόρτιση",
         arbitrageTableTitle: "Οικονομική απόδοση και arbitrage ημέρας",
         spreadTitle: "Διαθέσιμο spread αγοράς (θεωρητικό όριο)",
-        spreadSub: "Πόσο θα κέρδιζε μια μπαταρία 2 ή 4 ωρών αν ήξερε από πριν τις τιμές της ημέρας: φορτίζει στις φθηνότερες συνεχόμενες ώρες και εκφορτίζει στις ακριβότερες που ακολουθούν, με απόδοση 87,5%. Μετριέται σε € ανά MWh που φορτίζεται. Είναι ανώτατο όριο της αγοράς, όχι αποτέλεσμα μονάδας.",
+        spreadSub: "Πόσο θα κέρδιζε μια μπαταρία 2 ή 4 ωρών αν ήξερε από πριν τις τιμές της ημέρας: φορτίζει στις φθηνότερες ώρες και εκφορτίζει στις ακριβότερες που ακολουθούν, με απόδοση 87,5%. Μετριέται σε € ανά MWh που φορτίζεται. Είναι ανώτατο όριο της αγοράς, όχι αποτέλεσμα μονάδας.",
         spreadFoot: "Οι ώρες είναι ώρες MCP της ημέρας παράδοσης (ώρα 1 = η πρώτη ώρα της ημέρας, CET). Δεν περιλαμβάνονται επικουρικές υπηρεσίες, αγορά εξισορρόπησης, χρεώσεις δικτύου, φθορά ή κύκλος που περνά τα μεσάνυχτα.",
         spreadTileName: "{n}ωρη μπαταρία",
-        spreadWin: "φόρτιση ώρες {a1}–{a2} → εκφόρτιση ώρες {b1}–{b2}",
+        spreadWin: "φόρτιση ώρες {c} → εκφόρτιση ώρες {d}",
         spreadNoGain: "Δεν υπάρχει κέρδος αυτή την ημέρα",
         spreadNoDay: "Δεν υπάρχουν πλήρεις τιμές MCP για την ημέρα",
         spreadMonthAvg: "Μ.ο. {m}: {v} €/MWh ({n} ημέρες)",
@@ -502,7 +502,7 @@ const i18n = {
                 <li><strong class="text-slate-200">Revenue:</strong> exclusively from the Day-Ahead Market (DAM). As a price-taker, each unit buys and sells at the MCP: hourly net amount (discharge − charge) × MCP. Revenue from the Balancing Market, Ancillary Services (FCR, aFRR) or capacity mechanisms is not included.</li>
                 <li><strong class="text-slate-200">Hour matching:</strong> with alignment on, SCADA hour h is valued at the price of hour h−1 (hour 1 uses hour 24 of the previous day). Without it, the same hour is used. The difference in monthly P&amp;L is indicatively 10–17% against the calculation without the alignment (12.5% for June–September; June stands out, with few units).</li>
                 <li><strong class="text-slate-200">What is not included:</strong> network charges, taxes, operating and degradation costs, financing costs. P&amp;L is a gross estimate of energy value, not an accounting result.</li>
-                <li><strong class="text-slate-200">Available spread:</strong> a theoretical ceiling, from the day's MCP prices only. For a 2-hour or 4-hour battery: charge in one consecutive N-hour window, discharge in a later, non-overlapping N-hour window, with perfect foresight and 87.5% efficiency (the average of 85%, the usual estimate, and 90%, which we measure in SCADA). The result is €/MWh charged and never goes below 0. It is a ceiling set by the market, not a unit's result: it excludes a cycle crossing midnight, ancillary services, charges, degradation and the battery's own effect on the price. A unit cycling twice a day can exceed the one-cycle ceiling. It is calculated only for days with complete MCP prices (23 to 25 hours).</li>
+                <li><strong class="text-slate-200">Available spread:</strong> a theoretical ceiling, from the day's MCP prices only. For a 2-hour or 4-hour battery: charge in the N cheapest hours and discharge in the N most expensive hours that follow (the hours need not be consecutive, all charging only has to come before the discharging), one cycle a day, with perfect foresight and 87.5% efficiency (the average of 85%, the usual estimate, and 90%, which we measure in SCADA). The result is €/MWh charged and never goes below 0. It is a ceiling set by the market, not a unit's result: it excludes a cycle crossing midnight, ancillary services, charges, degradation and the battery's own effect on the price. A unit cycling twice a day can exceed the one-cycle ceiling. It is calculated only for days with complete MCP prices (23 to 25 hours).</li>
             </ul>
                         <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="capacity" style="scroll-margin-top:8px">Capacity and duration</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -737,10 +737,10 @@ const i18n = {
         arbitrageChartSub: "Negative values = Charging, Positive values = Discharging",
         arbitrageTableTitle: "Daily Financial Performance & Arbitrage",
         spreadTitle: "Available market spread (theoretical ceiling)",
-        spreadSub: "What a 2-hour or 4-hour battery could earn if it knew the day's prices in advance: it charges in the cheapest consecutive hours and discharges in the most expensive ones that follow, at 87.5% efficiency. Measured in € per MWh charged. It is a ceiling set by the market, not a unit's result.",
+        spreadSub: "What a 2-hour or 4-hour battery could earn if it knew the day's prices in advance: it charges in the cheapest hours and discharges in the most expensive ones that follow, at 87.5% efficiency. Measured in € per MWh charged. It is a ceiling set by the market, not a unit's result.",
         spreadFoot: "Hours are MCP hours of the delivery day (hour 1 = the first hour of the day, CET). Ancillary services, the balancing market, grid charges, degradation and a cycle crossing midnight are not included.",
         spreadTileName: "{n}-hour battery",
-        spreadWin: "charge hours {a1}–{a2} → discharge hours {b1}–{b2}",
+        spreadWin: "charge hours {c} → discharge hours {d}",
         spreadNoGain: "No profitable cycle on this day",
         spreadNoDay: "No complete MCP prices for this day",
         spreadMonthAvg: "{m} average: {v} €/MWh ({n} days)",

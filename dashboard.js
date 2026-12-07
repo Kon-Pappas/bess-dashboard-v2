@@ -1262,8 +1262,8 @@ function paintArbitrageLegend() {
 
 // ==========================================
 // ΔΙΑΘΕΣΙΜΟ SPREAD ΑΓΟΡΑΣ (D109): θεωρητικό όριο μπαταρίας N ωρών, μόνο από τις τιμές MCP
-// Φόρτιση σε ένα συνεχόμενο παράθυρο N ωρών, εκφόρτιση σε ένα μεταγενέστερο, χωρίς επικάλυψη,
-// με τέλεια πρόβλεψη και απόδοση SPREAD_ETA. Αποτέλεσμα σε €/MWh που φορτίστηκε, ποτέ αρνητικό (αν δεν αξίζει, 0).
+// Φόρτιση στις N φθηνότερες ώρες και εκφόρτιση στις N ακριβότερες που ακολουθούν (όχι απαραίτητα διαδοχικές),
+// ένας κύκλος την ημέρα, με τέλεια πρόβλεψη και απόδοση SPREAD_ETA. Αποτέλεσμα σε €/MWh που φορτίστηκε, ποτέ αρνητικό (αν δεν αξίζει, 0).
 // Δεν περιλαμβάνει κύκλο που περνά τα μεσάνυχτα, χρεώσεις, φθορά ή επίδραση στην αγορά.
 // ==========================================
 const SPREAD_ETA = 0.875;     // μέσος όρος 85% (συνήθης εκτίμηση) και 90% (μετρημένη στο SCADA)
@@ -1282,19 +1282,32 @@ function mcpDayPrices(row) {
     return p.every(Number.isFinite) ? p : null;
 }
 
-// {val, a, b}: a, b = πρώτη ώρα (1..n) του παραθύρου φόρτισης και εκφόρτισης· val = 0 όταν δεν υπάρχει κέρδος
+// {val, ch, di}: ch, di = ώρες (1..n) φόρτισης και εκφόρτισης· val = 0 (και κενές λίστες) όταν δεν υπάρχει κέρδος.
+// Οι N ώρες δεν χρειάζεται να είναι διαδοχικές: για κάθε σημείο διαχωρισμού t, φόρτιση στις N φθηνότερες ώρες πριν το t
+// και εκφόρτιση στις N ακριβότερες από το t και μετά· κρατάμε το καλύτερο t (ένας κύκλος την ημέρα).
 function bestSpread(p, N, eta = SPREAD_ETA) {
     const n = p.length;
-    if (n < 2 * N) return { val: 0, a: null, b: null };
-    const w = [];
-    for (let i = 0; i + N <= n; i++) { let s = 0; for (let k = 0; k < N; k++) s += p[i + k]; w.push(s / N); }
-    let best = { val: 0, a: null, b: null }, minA = Infinity, minI = -1;
-    for (let b = N; b < w.length; b++) {
-        if (w[b - N] < minA) { minA = w[b - N]; minI = b - N; }
-        const v = eta * w[b] - minA;
-        if (v > best.val) best = { val: v, a: minI + 1, b: b + 1 };
+    let best = { val: 0, ch: [], di: [] };
+    for (let t = N; t <= n - N; t++) {
+        const idx = (from, to) => { const a = []; for (let i = from; i < to; i++) a.push(i); return a; };
+        const cheap = idx(0, t).sort((x, y) => p[x] - p[y] || x - y).slice(0, N);
+        const dear = idx(t, n).sort((x, y) => p[y] - p[x] || x - y).slice(0, N);
+        const v = eta * dear.reduce((s, i) => s + p[i], 0) / N - cheap.reduce((s, i) => s + p[i], 0) / N;
+        if (v > best.val) best = { val: v, ch: cheap.sort((x, y) => x - y).map(i => i + 1), di: dear.sort((x, y) => x - y).map(i => i + 1) };
     }
     return best;
+}
+
+// [11, 12, 14] -> «11–12, 14»
+function fmtHourList(hs) {
+    const out = []; let i = 0;
+    while (i < hs.length) {
+        let k = i;
+        while (k + 1 < hs.length && hs[k + 1] === hs[k] + 1) k++;
+        out.push(k > i ? hs[i] + '–' + hs[k] : String(hs[i]));
+        i = k + 1;
+    }
+    return out.join(', ');
 }
 
 function spreadForDay(row) {
@@ -1309,7 +1322,7 @@ function renderSpreadCard(selectedDate) {
     const T0 = TT();
     const T = Object.assign({}, T0, {
         spreadTileName: (N) => fillTpl(T0.spreadTileName, { n: N }),
-        spreadWin: (a1, a2, b1, b2) => fillTpl(T0.spreadWin, { a1, a2, b1, b2 }),
+        spreadWin: (r) => fillTpl(T0.spreadWin, { c: fmtHourList(r.ch), d: fmtHourList(r.di) }),
         spreadMonthAvg: (m, v, n) => fillTpl(T0.spreadMonthAvg, { m, v, n })
     });
     const card = document.getElementById('spreadBody');
@@ -1346,7 +1359,7 @@ function renderSpreadCard(selectedDate) {
     const tile = (N) => {
         const r = sel ? sel.sp[N] : null;
         const val = r ? fmtN(r.val, 0) : '–';
-        const sub = r ? (r.a === null ? T.spreadNoGain : T.spreadWin(r.a, r.a + N - 1, r.b, r.b + N - 1)) : T.spreadNoDay;
+        const sub = r ? (!r.ch.length ? T.spreadNoGain : T.spreadWin(r)) : T.spreadNoDay;
         return `<div class="rounded-lg border border-slate-700 bg-slate-900/50 p-4">` +
             `<div class="text-xs text-slate-400 mb-1">${escapeHtml(T.spreadTileName(N))}</div>` +
             `<div class="flex items-baseline gap-1.5"><span class="text-2xl font-bold text-white" style="font-variant-numeric:tabular-nums">${val}</span>` +
@@ -1378,7 +1391,7 @@ function renderSpreadCard(selectedDate) {
                     SPREAD_HOURS.forEach(N => {
                         const r = x.sp[N];
                         h += tipRow(T.spreadTileName(N), fmtN(r.val, 0), COL[N], { unit: '€/MWh', strong: true });
-                        h += `<div class="text-[11px] text-slate-400 pl-4 pb-1">${escapeHtml(r.a === null ? T.spreadNoGain : T.spreadWin(r.a, r.a + N - 1, r.b, r.b + N - 1))}</div>`;
+                        h += `<div class="text-[11px] text-slate-400 pl-4 pb-1">${escapeHtml(!r.ch.length ? T.spreadNoGain : T.spreadWin(r))}</div>`;
                     });
                     return h;
                 })
