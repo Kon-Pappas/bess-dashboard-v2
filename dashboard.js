@@ -9,6 +9,7 @@ let surplusStackedChartInst = null;
 let surplusCumulativeChartInst = null;
 let surplusHourlyChartInst = null;
 let arbitrageDualChartInst = null;
+let spreadChartInst = null;
 
 let currentlyIsolatedBess = null;
 
@@ -1258,6 +1259,138 @@ function paintArbitrageLegend() {
     box.innerHTML = html;
 }
 
+
+// ==========================================
+// ΔΙΑΘΕΣΙΜΟ SPREAD ΑΓΟΡΑΣ (D109): θεωρητικό όριο μπαταρίας N ωρών, μόνο από τις τιμές MCP
+// Φόρτιση σε ένα συνεχόμενο παράθυρο N ωρών, εκφόρτιση σε ένα μεταγενέστερο, χωρίς επικάλυψη,
+// με τέλεια πρόβλεψη και απόδοση SPREAD_ETA. Αποτέλεσμα σε €/MWh που φορτίστηκε, ποτέ αρνητικό (αν δεν αξίζει, 0).
+// Δεν περιλαμβάνει κύκλο που περνά τα μεσάνυχτα, χρεώσεις, φθορά ή επίδραση στην αγορά.
+// ==========================================
+const SPREAD_ETA = 0.875;     // μέσος όρος 85% (συνήθης εκτίμηση) και 90% (μετρημένη στο SCADA)
+const SPREAD_HOURS = [2, 4];
+
+// Ωριαίες τιμές μιας ημέρας MCP ή null όταν η ημέρα δεν είναι πλήρης (23, 24 ή 25 ώρες, όλες γνωστές)
+function mcpDayPrices(row) {
+    if (!row) return null;
+    const has = (h) => row[h + ':00'] !== undefined && row[h + ':00'] !== null && row[h + ':00'] !== ''
+        || row['T' + ((h - 1) * 4 + 1)] !== undefined;
+    let n = 0;
+    for (let h = 25; h >= 1; h--) { if (has(h)) { n = h; break; } }
+    if (n < 23) return null;
+    for (let h = 1; h <= n; h++) if (!has(h)) return null;
+    const p = getMcpHoursFromRow(row, n);
+    return p.every(Number.isFinite) ? p : null;
+}
+
+// {val, a, b}: a, b = πρώτη ώρα (1..n) του παραθύρου φόρτισης και εκφόρτισης· val = 0 όταν δεν υπάρχει κέρδος
+function bestSpread(p, N, eta = SPREAD_ETA) {
+    const n = p.length;
+    if (n < 2 * N) return { val: 0, a: null, b: null };
+    const w = [];
+    for (let i = 0; i + N <= n; i++) { let s = 0; for (let k = 0; k < N; k++) s += p[i + k]; w.push(s / N); }
+    let best = { val: 0, a: null, b: null }, minA = Infinity, minI = -1;
+    for (let b = N; b < w.length; b++) {
+        if (w[b - N] < minA) { minA = w[b - N]; minI = b - N; }
+        const v = eta * w[b] - minA;
+        if (v > best.val) best = { val: v, a: minI + 1, b: b + 1 };
+    }
+    return best;
+}
+
+function spreadForDay(row) {
+    const p = mcpDayPrices(row);
+    if (!p) return null;
+    const out = {};
+    SPREAD_HOURS.forEach(N => { out[N] = bestSpread(p, N); });
+    return out;
+}
+
+function renderSpreadCard(selectedDate) {
+    const T0 = TT();
+    const T = Object.assign({}, T0, {
+        spreadTileName: (N) => fillTpl(T0.spreadTileName, { n: N }),
+        spreadWin: (a1, a2, b1, b2) => fillTpl(T0.spreadWin, { a1, a2, b1, b2 }),
+        spreadMonthAvg: (m, v, n) => fillTpl(T0.spreadMonthAvg, { m, v, n })
+    });
+    const card = document.getElementById('spreadBody');
+    if (!card) return;
+    const mcpData = getMcpData();
+    const dayOf = (r) => String(r["Ημερομηνία"] || r["date"] || '').substring(0, 10);
+    const month = (selectedDate || '').substring(0, 7);
+    const setTxt = (id, txt) => { const e = document.getElementById(id); if (e) e.innerText = txt; };
+    setTxt('spreadTitle', T.spreadTitle);
+    setTxt('spreadSub', T.spreadSub);
+    setTxt('spreadFoot', T.spreadFoot);
+
+    const days = [];
+    mcpData.forEach(r => {
+        const d = dayOf(r);
+        if (!d || d.substring(0, 7) !== month) return;
+        const sp = spreadForDay(r);
+        if (sp) days.push({ d, sp });
+    });
+    days.sort((x, y) => x.d < y.d ? -1 : 1);
+
+    const empty = document.getElementById('spreadEmpty');
+    if (spreadChartInst) { spreadChartInst.destroy(); spreadChartInst = null; }
+    if (!days.length) {
+        card.classList.add('hidden');
+        if (empty) { empty.textContent = T.spreadEmpty; empty.classList.remove('hidden'); }
+        return;
+    }
+    card.classList.remove('hidden');
+    if (empty) empty.classList.add('hidden');
+
+    const sel = days.find(x => x.d === selectedDate) || null;
+    const avg = (N) => days.reduce((s, x) => s + x.sp[N].val, 0) / days.length;
+    const tile = (N) => {
+        const r = sel ? sel.sp[N] : null;
+        const val = r ? fmtN(r.val, 0) : '–';
+        const sub = r ? (r.a === null ? T.spreadNoGain : T.spreadWin(r.a, r.a + N - 1, r.b, r.b + N - 1)) : T.spreadNoDay;
+        return `<div class="rounded-lg border border-slate-700 bg-slate-900/50 p-4">` +
+            `<div class="text-xs text-slate-400 mb-1">${escapeHtml(T.spreadTileName(N))}</div>` +
+            `<div class="flex items-baseline gap-1.5"><span class="text-2xl font-bold text-white" style="font-variant-numeric:tabular-nums">${val}</span>` +
+            `<span class="text-xs text-slate-500">€/MWh</span></div>` +
+            `<div class="text-[11px] text-slate-400 mt-1">${escapeHtml(sub)}</div>` +
+            `<div class="text-[11px] text-slate-500 mt-1">${escapeHtml(T.spreadMonthAvg(fmtMonth(month), fmtN(avg(N), 0), days.length))}</div></div>`;
+    };
+    document.getElementById('spreadKpis').innerHTML = SPREAD_HOURS.map(tile).join('');
+
+    const COL = { 2: '#38bdf8', 4: '#fbbf24' };
+    const labels = days.map(x => fmtDay(x.d, true));
+    const selIdx = sel ? days.indexOf(sel) : -1;
+    const ds = (N) => ({
+        label: T.spreadTileName(N), data: days.map(x => +x.sp[N].val.toFixed(2)),
+        borderColor: COL[N], backgroundColor: COL[N], tension: 0, borderWidth: 2,
+        pointRadius: days.map((_, i) => i === selIdx ? 6 : 2), pointHoverRadius: 6,
+        pointBorderColor: days.map((_, i) => i === selIdx ? '#ffffff' : COL[N]), pointBorderWidth: days.map((_, i) => i === selIdx ? 2 : 1)
+    });
+    spreadChartInst = new Chart(document.getElementById('spreadChart').getContext('2d'), {
+        type: 'line',
+        data: { labels, datasets: SPREAD_HOURS.map(ds) },
+        options: {
+            responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { position: 'top' },
+                tooltip: tipOff(i => {
+                    const x = days[i];
+                    let h = tipHead(fmtDay(x.d, true));
+                    SPREAD_HOURS.forEach(N => {
+                        const r = x.sp[N];
+                        h += tipRow(T.spreadTileName(N), fmtN(r.val, 0), COL[N], { unit: '€/MWh', strong: true });
+                        h += `<div class="text-[11px] text-slate-400 pl-4 pb-1">${escapeHtml(r.a === null ? T.spreadNoGain : T.spreadWin(r.a, r.a + N - 1, r.b, r.b + N - 1))}</div>`;
+                    });
+                    return h;
+                })
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+                y: { beginAtZero: true, grid: { color: '#334155' }, title: { display: true, text: '€/MWh' } }
+            }
+        }
+    });
+}
+
 function renderArbitrageTab() {
     if (typeof syncMcpShiftControls === 'function') syncMcpShiftControls();
     updateStatusBadge();
@@ -1269,6 +1402,7 @@ function renderArbitrageTab() {
     const selectedDate = select.value;
     const hourlyData = getHourlyData();
     const mcpData = getMcpData();
+    renderSpreadCard(selectedDate);
 
     if (!selectedDate || !hourlyData || hourlyData.length === 0) return;
 

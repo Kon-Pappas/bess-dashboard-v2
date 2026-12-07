@@ -424,6 +424,18 @@
                     </table>
                 </div>
             </div>
+
+            <!-- ΔΙΑΘΕΣΙΜΟ SPREAD ΑΓΟΡΑΣ (θεωρητικό όριο, D109) -->
+            <div class="bg-slate-800/40 p-5 md:p-6 rounded-xl border border-slate-700">
+                <h3 id="spreadTitle" class="text-lg font-semibold text-slate-200 mb-1">Available market spread</h3>
+                <p id="spreadSub" class="text-xs text-slate-400 mb-4"></p>
+                <p id="spreadEmpty" class="hidden text-sm text-slate-400 py-4 text-center"></p>
+                <div id="spreadBody">
+                    <div id="spreadKpis" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4"></div>
+                    <div class="relative h-72"><canvas id="spreadChart"></canvas></div>
+                    <p id="spreadFoot" class="text-[11px] text-slate-500 mt-3"></p>
+                </div>
+            </div>
         </div>
 
             <!-- ==========================================
