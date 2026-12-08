@@ -22,6 +22,7 @@ Open problems found in the review of 21 October 2026, when the alignment with th
 | K21 | ~~**Open for discussion: the commissioning clock.**~~ **Decided (12 Nov 2026): 40 active days, D97.** The data that led to it: **ENW_01SB** and **ENW_03SB** had 9 and 11 active days in 35 days, **ENW_02SB** 8 in 24, **PPC_02SB** 25 in 38, **PPC_03SB** 1 in 9; for the mature units nothing changes | A unit that stands still was "mature" by the calendar | Resolved |
 | K22 | ~~**Open for discussion: the order of the unit list and of the timeline.**~~ **Decided (12 Nov 2026): mature units first, then those in commissioning; timeline by the date shown, D99** | Reading the list and the timeline | Resolved |
 | K23 | **Observation, 12 Nov 2026: ENE_01SB and MYT_01SB.** Both have exactly 0 in the SCADA and 0 in the ISP from 4 Nov (8 days); both stopped on 3 Nov in the middle of the day (MYT_01SB discharged 8 of the 121 MWh scheduled, ENE_01SB 120 of 168). The data do not say why | Two units of different owners stopping together suggests a common cause that we cannot see | Shown as "without activity" (D93), with the ISP note (D95) |
+| K24 | On the narrowest screens (measured at 320 px; 360 px is fine) the Greek label of the last tab, **Αλλαγές & παρακολούθηση**, is about 3 px wider than its button: the longest word does not fit and touches the border (measured 8 Dec 2026; the English labels fit) | The hub rule says no text is cut off | Decide the fix with the owner (a shorter label, or a smaller size only below 340 px) |
 
 Resolved: K01 → D38; K11 → D46–D51; K02 → D25; K03 → D32; K04 → D33, D34.
 
@@ -31,9 +32,14 @@ Same structure in every hub page, so a fix here alone would make this page diffe
 
 | # | Issue | Seen in | BESS status |
 |---|---|---|---|
-| H01 | Mobile: two divider lines between the header and the tabs | live-greekpower; Flows fixed it as pilot (D25) | To check (Phase 6) |
+| H01 | Mobile: two divider lines between the header and the tabs | live-greekpower; Flows fixed it as pilot (D25) | **BESS ✓** (26 Oct 2026, D70–D71) |
 | H02 | Header labels on mobile: short labels ("Updated:" / "Next:", "Ενημέρωση:" / "Επόμενη:") | Flows, live-greekpower (only "Next") | **Done in batch 1 (D09)** |
-| H05 | Mobile height: the status pill sits on its own line; it could live inside the picker box, next to the date (owner's idea, 20 Oct 2026) | Flows, live-greekpower | **BESS ✓ pilot (batch 5, D23, D24)**; Flows, live and the others in the hub-wide pass |
+| H05 | Mobile height: the status pill on its own line; it could live inside the picker box | Flows, live-greekpower | Replaced by H06 (BESS was the pilot, batch 5, D23, D24) |
+| H06 | Mobile: the secondary controls (date, pill, methodology, language) do not stand apart from the main tabs and take a lot of height | all | **BESS ✓** (26 Oct 2026, D70–D75; first content from 585 to 407 px). Six tabs now sit in a 3 + 3 grid; checked 8 Dec 2026 at 360 and 320 px, Greek and English, no horizontal scroll. **One exception, see K24** |
+| H07 | Desktop: the tabs start from the left with the width of their text | all except BigHydro (pilot) | **BESS ✓** (checked 8 Dec 2026 at 1280 px: six equal columns of 203 px, text centred, the underline of the active tab as wide as its column) |
+| H08 | The link back to the hub differs in each repository (size, icon, place) and is small for a finger | all | Open, for the hub-wide pass: the text "Greek Energy Hub" is right, but the icon is 12 px and the tap area is the link only (no 40 px area) |
+| H09 | A page left open in the background shows old data when the user returns | all | **BESS ✓** (batch 32, D103), with a variant of the wording: the page checks `meta.json` (`no-cache`) when the tab becomes visible and every 15 minutes, and reloads when `fetched` is newer, instead of waiting for `next_update` |
+| H10 | Reference documentation: `ARCHITECTURE.md`, `DATA_DICTIONARY.md`, `METHODS.md` | live-greekpower is the pilot (batch 50, D71) | Open. `README.md` brought up to date on 8 Dec 2026. The three files are to be written from the code and the real files after the switch of the Excel reader (D108), then updated with every batch that touches them |
 
 ## Hub conventions
 
