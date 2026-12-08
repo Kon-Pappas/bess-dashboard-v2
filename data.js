@@ -255,7 +255,7 @@ const i18n = {
         capEmpty: "Δεν υπάρχουν ακόμα εκτιμήσεις χωρητικότητας.",
         capKpiPower: "Ισχύς μονάδων ΑΔΜΗΕ",
         capKpiPowerSub: "{n} μονάδες{c}",
-        tabChanges: "Αλλαγές & παρακολούθηση",
+        tabChanges: "Αλλαγές & επιτήρηση",
         capUnitsTitle: "Μονάδες",
         capStatusLabel: "Κατάσταση",
         dqFrozen: "κολλημένη τιμή {v} MWh για {h} ώρες",
@@ -443,7 +443,7 @@ const i18n = {
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="surplus" style="scroll-margin-top:8px">Surplus &amp; Flexibility</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
-                <li><strong class="text-slate-200">Residual &amp; absorption:</strong> residual comes from the ISP (a schedule, excluding exports). Only BESS and PUMP charging in surplus hours counts; the rest (grey) is treated as arbitrage. The picture is indicative.</li>
+                <li><strong class="text-slate-200">Residual &amp; absorption:</strong> residual comes from the ISP (a schedule, excluding exports). Only BESS and pumped hydro charging in surplus hours counts; the rest (grey) is treated as arbitrage. The picture is indicative.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="arbitrage" style="scroll-margin-top:8px">Arbitrage P&amp;L</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -469,7 +469,7 @@ const i18n = {
                 <li><strong class="text-slate-200">Scope:</strong> refers exclusively to BESS units connected to the Transmission System (IPTO/ADMIE) that appear in its files. There are no data for the Distribution Network (HEDNO) or for behind-the-meter systems, so they are not shown. The figures of the dashboard, including the power and energy of the IPTO units, are not the total storage of the country.</li>
                 <li><strong class="text-slate-200">Sources:</strong> IPTO/ADMIE ISP (scheduling), IPTO/ADMIE System Realization SCADA (actual operation, data that IPTO labels as uncertified) and ENTSO-E (Day-Ahead prices, MCP). When ENTSO-E has no complete day, its hours are taken from IPTO/ADMIE (only if all 24 are present, with a note on the page) and are replaced automatically once ENTSO-E publishes them.</li>
                 <li><strong class="text-slate-200">Updates:</strong> daily in the morning. The last 5 days are re-checked to catch late publications and corrections.</li>
-                <li><strong class="text-slate-200">Availability:</strong> ISP and MCP from 1/6/2026. SCADA for BESS units from 18/6/2026 (no measurements exist before that date). SCADA for pumping (PUMP) from 1/6/2026.</li>
+                <li><strong class="text-slate-200">Availability:</strong> ISP and MCP from 1/6/2026. SCADA for BESS units from 18/6/2026 (no measurements exist before that date). SCADA for pumped hydro from 1/6/2026.</li>
                 <li><strong class="text-slate-200">Hours and prices:</strong> the market (MCP, ISP) uses CET, while SCADA uses Greek local time (one hour ahead). The market runs on 15-minute intervals and each hourly price is the average of its four quarters.</li>
                 <li><strong class="text-slate-200">⏱ Hour alignment:</strong> when on, which is the default, SCADA hour h is matched with MCP hour h−1, and the ISP follows the market clock. The assumption rests on statistical correlation: ISP surplus hours coincide with low-price hours without any shift, while BESS charging and pumping fit the price of the previous hour better. It has not been confirmed by IPTO documentation. It affects the Monthly Impact, Surplus &amp; Flexibility and Arbitrage P&amp;L tabs.</li>
                 <li><strong class="text-slate-200">Suspect readings:</strong> in the tabs Daily analytics, Monthly impact, Surplus &amp; flexibility and Arbitrage P&amp;L, when the selected day or month has a suspect SCADA reading (e.g. a frozen value), a ⚠ and the switch "Without them" appear. Off (the default) shows the official IPTO figures; on removes the flagged unit-days from the totals, the TOTAL and the hourly values. No data are deleted.</li>
@@ -490,11 +490,11 @@ const i18n = {
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="surplus" style="scroll-margin-top:8px">Surplus &amp; Flexibility</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
                 <li><strong class="text-slate-200">Residual surplus:</strong> comes from the <em>Energy Surplus</em> row of the ISP and is the surplus left after scheduling. It is a schedule, not a measurement, and it ignores exports.</li>
-                <li><strong class="text-slate-200">Theoretical surplus:</strong> residual + BESS charging + PUMP charging in surplus hours. A “surplus hour” is any hour with ISP residual of at least 1 MWh, with hours aligned to Greek local time.</li>
+                <li><strong class="text-slate-200">Theoretical surplus:</strong> residual + BESS charging + pumped hydro charging in surplus hours. A “surplus hour” is any hour with ISP residual of at least 1 MWh, with hours aligned to Greek local time.</li>
                 <li><strong class="text-slate-200">Charging outside surplus hours (grey):</strong> treated as arbitrage and not counted as surplus absorption.</li>
-                <li><strong class="text-slate-200">Absorption shares:</strong> the share of BESS or pumping in the theoretical surplus, monthly in the KPIs and daily in the tooltip. KPIs use only days with complete BESS, PUMP and ISP data.</li>
-                <li><strong class="text-slate-200">“Days residual &gt; flex”:</strong> days when the residual exceeded the energy absorbed by BESS and PUMP in surplus hours. It does not mean flexibility had used up its capacity.</li>
-                <li><strong class="text-slate-200">Hourly profile:</strong> average day of the month in Greek local time, using only days with data from all four sources (BESS, PUMP, ISP, MCP). “High-surplus days” are the top 25% of the month by daily residual.</li>
+                <li><strong class="text-slate-200">Absorption shares:</strong> the share of BESS or pumped hydro in the theoretical surplus, monthly in the KPIs and daily in the tooltip. KPIs use only days with complete BESS, pumped hydro and ISP data.</li>
+                <li><strong class="text-slate-200">“Days residual &gt; flex”:</strong> days when the residual exceeded the energy absorbed by BESS and Pumped hydro in surplus hours. It does not mean flexibility had used up its capacity.</li>
+                <li><strong class="text-slate-200">Hourly profile:</strong> average day of the month in Greek local time, using only days with data from all four sources (BESS, pumped hydro, ISP, MCP). “High-surplus days” are the top 25% of the month by daily residual.</li>
                 <li><strong class="text-slate-200">How to read it:</strong> indicative. Exports are not included, so absorption is understated. Arbitrage charging that falls in surplus hours counts as absorption, so it is overstated.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="arbitrage" style="scroll-margin-top:8px">Arbitrage P&amp;L</h3>
@@ -557,25 +557,25 @@ const i18n = {
         kpiLabelAvoided: "Monthly avoided",
         kpiLabelDisplaced: "Monthly displaced",
         surplusStackedTitle: "Daily Energy Surplus & Flexibility Absorption (MWh)",
-        surplusStackedSub: "Absolute values. Orange/blue: BESS/PUMP charging in the hours where the ISP shows surplus. Grey: charging outside those hours (arbitrage), not counted as surplus absorption.",
+        surplusStackedSub: "Absolute values. Orange/blue: BESS/pumped hydro charging in the hours where the ISP shows surplus. Grey: charging outside those hours (arbitrage), not counted as surplus absorption.",
         mcpSrcAdmie: "MCP prices for this day come from IPTO/ADMIE (fallback source), because ENTSO-E had no complete data. They are replaced automatically once ENTSO-E publishes them.",
-        surplusBadgeTip: "Absorption % is calculated on the Theoretical Initial Surplus (ISP Surplus + BESS + PUMP in surplus hours). Charging outside those hours (grey) is excluded.",
-        surplusCumulativeTitle: "Cumulative Flexibility Evolution (BESS & PUMP vs Surplus)",
+        surplusBadgeTip: "Absorption % is calculated on the Theoretical Initial Surplus (ISP Surplus + BESS + Pumped hydro in surplus hours). Charging outside those hours (grey) is excluded.",
+        surplusCumulativeTitle: "Cumulative Flexibility Evolution (BESS & Pumped Hydro vs Surplus)",
         surplusCumulativeSub: "Comparison of cumulative SCADA charging in surplus hours (Batteries + Pumped Hydro) vs cumulative residual ISP Surplus. The dashed grey line shows cumulative charging outside surplus hours (arbitrage).",
-        surplusHourlyTitle: "Hourly Profile: Surplus (ISP) vs BESS & PUMP Charging",
+        surplusHourlyTitle: "Hourly Profile: Surplus (ISP) vs BESS & Pumped Hydro Charging",
         surplusHourlySub: "Average day of the selected month (MWh per hour). Shows whether flexibility charging coincides with the surplus hours.",
         surplusHourlyAll: "All days",
         surplusHourlyHigh: "High-surplus days (top 25%)",
         surplusHourlyKpiResidual: "Avg ISP residual / day",
         surplusHourlyKpiRatio: "Flex charging ÷ residual",
         surplusHourlyKpiBess: "BESS in surplus hours",
-        surplusHourlyKpiPump: "PUMP in surplus hours",
+        surplusHourlyKpiPump: "Pumped hydro in surplus hours",
         surplusHourlyEmpty: "Not enough hourly data for the selected month.",
         lblBessCharge: "BESS Charge (SCADA)",
-        lblPumpCharge: "PUMP Charge (SCADA)",
+        lblPumpCharge: "Pumped Hydro Charge (SCADA)",
         lblResidual: "Residual Surplus (ISP)",
         lblCumBess: "Cum. BESS Charge",
-        lblCumPump: "Cum. PUMP Charge",
+        lblCumPump: "Cum. Pumped Hydro Charge",
         lblCumResidual: "Cum. Residual Surplus",
         lblCumOut: "Cum. charging outside surplus hours (arbitrage)",
         tipMcp: "MCP",
@@ -586,14 +586,14 @@ const i18n = {
         tipDay: "That day",
         tipFlexGrp: "Charging in this hour",
         tipBess: "BESS",
-        tipPump: "PUMP",
+        tipPump: "Pumped hydro",
         tipFlexTot: "Flexibility total",
         tipCover: "Flexibility ÷ residual",
         tipAvg: "Average of {n} days",
         tipTheo: "Theoretical surplus",
         tipIn: "In surplus hours",
         tipOut: "Outside surplus hours (arbitrage)",
-        tipOutBoth: "BESS + PUMP",
+        tipOutBoth: "BESS + pumped hydro",
         tipOutNote: "Not counted as surplus absorption.",
         tipZero: "Zero ISP residual surplus. Possibly pure market arbitrage.",
         tipChg: "Charging",

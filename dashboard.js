@@ -953,14 +953,14 @@ function renderSurplusKpis(kpi, bigDays, daysWithSurplus, peak, lang) {
         half(el ? 'BESS σε ώρες πλεονάσματος' : 'BESS in surplus hours', perDay(kpi.bessIn), `MWh/${el ? 'ημέρα' : 'day'} · ${nTxt}`, 'text-orange-400', 'text-orange-400/70'),
         half(el ? 'Μερίδιο απορρόφησης' : 'Absorption share', total > 0 && kpi.n > 0 ? pct(kpi.bessIn / total * 100) : '–', el ? 'του πλεονάσματος των ωρών' : 'of surplus-hour energy', 'text-orange-400', 'text-orange-400/70'));
     const pumpCard = card('bg-blue-900/10', 'border-blue-500/20',
-        half(el ? 'Άντληση σε ώρες πλεονάσματος' : 'PUMP in surplus hours', perDay(kpi.pumpIn), `MWh/${el ? 'ημέρα' : 'day'} · ${nTxt}`, 'text-blue-400', 'text-blue-400/70'),
+        half(el ? 'Άντληση σε ώρες πλεονάσματος' : 'Pumped hydro in surplus hours', perDay(kpi.pumpIn), `MWh/${el ? 'ημέρα' : 'day'} · ${nTxt}`, 'text-blue-400', 'text-blue-400/70'),
         half(el ? 'Μερίδιο απορρόφησης' : 'Absorption share', total > 0 && kpi.n > 0 ? pct(kpi.pumpIn / total * 100) : '–', el ? 'του πλεονάσματος των ωρών' : 'of surplus-hour energy', 'text-blue-400', 'text-blue-400/70'));
     const peakTxt = peak.res > 0 ? `${(peak.res / 1000).toFixed(1)} GWh` : '–';
     const peakSub = peak.res > 0
         ? `${peak.date} · ${el ? 'ευελιξία' : 'flex'} ${(peak.flexIn / peak.res * 100).toFixed(0)}%`
         : '';
     const surpCard = card('bg-fuchsia-900/10', 'border-fuchsia-500/20',
-        half(el ? 'Μέρες πλεονάσματος > ευελιξία' : 'Days residual > flex', daysWithSurplus > 0 ? `${bigDays} / ${daysWithSurplus}` : '–', el ? 'πάνω από BESS και άντληση' : 'above BESS and PUMP', 'text-fuchsia-400', 'text-fuchsia-400/70'),
+        half(el ? 'Μέρες πλεονάσματος > ευελιξία' : 'Days residual > flex', daysWithSurplus > 0 ? `${bigDays} / ${daysWithSurplus}` : '–', el ? 'πάνω από BESS και άντληση' : 'above BESS and pumped hydro', 'text-fuchsia-400', 'text-fuchsia-400/70'),
         half(el ? 'Μέρα μέγιστου πλεονάσματος' : 'Peak surplus day', peakTxt, peakSub, 'text-fuchsia-400', 'text-fuchsia-400/70'));
     box.innerHTML = bessCard + pumpCard + surpCard;
 }
@@ -1038,7 +1038,7 @@ function cumSurplusTip(i, dates, cumBess, cumPump, cumResid, cumOut) {
     let html = tipHead(fmtDay(dates[i]));
     const rows = [
         [L('lblCumBess', 'Cum. BESS Charge'), cumBess[i], COLORS.charge],
-        [L('lblCumPump', 'Cum. PUMP Charge'), cumPump[i], COLORS.pump],
+        [L('lblCumPump', 'Cum. Pumped Hydro Charge'), cumPump[i], COLORS.pump],
         [L('lblCumResidual', 'Cum. Residual Surplus'), cumResid[i], COLORS.residual],
         [L('lblCumOut', 'Cum. charging outside surplus hours (arbitrage)'), cumOut[i], COLORS.offSurplus]
     ].filter(r => !roundsToZero(r[1]));
@@ -1129,7 +1129,7 @@ function renderSurplusHourlyProfile() {
             tile(t.surplusHourlyKpiResidual || 'Avg ISP residual / day', fmt(sumSurp / n) + ' MWh', n + (lang === 'el' ? ' ημέρες' : ' days'), 'text-fuchsia-400') +
             tile(t.surplusHourlyKpiRatio || 'Flex charging ÷ residual', pct(sumSurp > 0 ? (flexPerDay / (sumSurp / n)) * 100 : NaN), fmt(flexPerDay) + ' MWh / ' + (lang === 'el' ? 'ημέρα' : 'day'), 'text-slate-200') +
             tile(t.surplusHourlyKpiBess || 'BESS in surplus hours', pct(sumBess > 0 ? (bessIn / sumBess) * 100 : NaN), (lang === 'el' ? 'της φόρτισης BESS' : 'of BESS charging'), 'text-orange-400') +
-            tile(t.surplusHourlyKpiPump || 'PUMP in surplus hours', pct(sumPump > 0 ? (pumpIn / sumPump) * 100 : NaN), (lang === 'el' ? 'της φόρτισης άντλησης' : 'of PUMP charging'), 'text-blue-400');
+            tile(t.surplusHourlyKpiPump || 'Pumped hydro in surplus hours', pct(sumPump > 0 ? (pumpIn / sumPump) * 100 : NaN), (lang === 'el' ? 'της φόρτισης άντλησης' : 'of pumped hydro charging'), 'text-blue-400');
     }
 
     // --- Γράφημα ---
@@ -1140,7 +1140,7 @@ function renderSurplusHourlyProfile() {
         data: {
             labels: labels,
             datasets: [
-                { type: 'bar', label: L('lblPumpCharge', 'PUMP Charge (SCADA)'), data: pumpAvg, backgroundColor: COLORS.pump, stack: 'flex', yAxisID: 'y', order: 3 },
+                { type: 'bar', label: L('lblPumpCharge', 'Pumped Hydro Charge (SCADA)'), data: pumpAvg, backgroundColor: COLORS.pump, stack: 'flex', yAxisID: 'y', order: 3 },
                 { type: 'bar', label: L('lblBessCharge', 'BESS Charge (SCADA)'), data: bessAvg, backgroundColor: COLORS.charge, stack: 'flex', yAxisID: 'y', order: 3 },
                 { type: 'line', label: L('lblResidual', 'Residual Surplus (ISP)'), data: surpAvg, borderColor: COLORS.residual, backgroundColor: rgba(COLORS.residual, 0.15), fill: true, tension: 0.25, pointRadius: 2, yAxisID: 'y', order: 1 },
                 { type: 'line', label: (lang === 'el' ? 'Τιμή MCP (€/MWh)' : 'MCP Price (€/MWh)'), data: mcpAvg, borderColor: COLORS.mcp, borderDash: [5, 4], borderWidth: 2, pointRadius: 0, tension: 0.2, yAxisID: 'y2', order: 2 },
@@ -1167,7 +1167,7 @@ function renderSurplusHourlyProfile() {
         noteEl.textContent = (lang === 'el')
             ? `Μέσος όρος ${n} ημερών (${first} έως ${last}), μόνο ημέρες με δεδομένα BESS, άντλησης, ISP και MCP. Το ISP είναι προγραμματισμός (όχι μέτρηση) και δεν περιλαμβάνει εξαγωγές. ` +
               (marketShift ? 'Δεδομένα αγοράς (MCP, ISP) και SCADA ευθυγραμμίζονται με μετατόπιση μίας ώρας (CET → ελληνική ώρα), παραδοχή που δεν έχει επιβεβαιωθεί από τον ΑΔΜΗΕ.' : 'Χωρίς μετατόπιση ώρας ανάμεσα σε αγορά και SCADA.')
-            : `Average of ${n} days (${first} to ${last}), only days with BESS, PUMP, ISP and MCP data. ISP is a schedule (not a measurement) and excludes exports. ` +
+            : `Average of ${n} days (${first} to ${last}), only days with BESS, pumped hydro, ISP and MCP data. ISP is a schedule (not a measurement) and excludes exports. ` +
               (marketShift ? 'Market data (MCP, ISP) and SCADA are aligned with a one-hour shift (CET → Greek local time), an assumption not yet confirmed by IPTO.' : 'No hour shift applied between market data and SCADA.');
     }
 }
@@ -1185,7 +1185,7 @@ function renderSurplusCharts(labels, dailyBess, dailyPump, dailySurplus, cumBess
         data: {
             labels: labels,
             datasets: [
-                { label: (lang === 'el') ? 'Φόρτιση άντλησης σε ώρες πλεονάσματος' : 'PUMP Charge in surplus hours', data: dailyPump, backgroundColor: COLORS.pump, stack: 'Stack 0' },
+                { label: (lang === 'el') ? 'Φόρτιση άντλησης σε ώρες πλεονάσματος' : 'Pumped Hydro Charge in surplus hours', data: dailyPump, backgroundColor: COLORS.pump, stack: 'Stack 0' },
                 { label: (lang === 'el') ? 'Φόρτιση BESS σε ώρες πλεονάσματος' : 'BESS Charge in surplus hours', data: dailyBess, backgroundColor: COLORS.charge, stack: 'Stack 0' },
                 { label: L('lblResidual', 'Residual Surplus (ISP)'), data: dailySurplus, backgroundColor: COLORS.residual, stack: 'Stack 0' },
                 { label: (lang === 'el') ? 'Φόρτιση εκτός ωρών πλεονάσματος (arbitrage)' : 'Charging outside surplus hours (arbitrage)', data: dailyOut, backgroundColor: COLORS.offSurplus, stack: 'Stack 0' }
@@ -1212,7 +1212,7 @@ function renderSurplusCharts(labels, dailyBess, dailyPump, dailySurplus, cumBess
         data: {
             labels: labels,
             datasets: [
-                { label: L('lblCumPump', 'Cum. PUMP Charge'), data: cumPump, borderColor: COLORS.pump, backgroundColor: rgba(COLORS.pump, 0.1), fill: true, tension: 0.3 },
+                { label: L('lblCumPump', 'Cum. Pumped Hydro Charge'), data: cumPump, borderColor: COLORS.pump, backgroundColor: rgba(COLORS.pump, 0.1), fill: true, tension: 0.3 },
                 { label: L('lblCumBess', 'Cum. BESS Charge'), data: cumBess, borderColor: COLORS.charge, backgroundColor: rgba(COLORS.charge, 0.1), fill: true, tension: 0.3 },
                 { label: L('lblCumResidual', 'Cum. Residual Surplus'), data: cumSurplus, borderColor: COLORS.residual, backgroundColor: 'transparent', fill: false, tension: 0.3 },
                 { label: L('lblCumOut', 'Cum. charging outside surplus hours (arbitrage)'), data: cumOut, borderColor: COLORS.offSurplus, backgroundColor: 'transparent', borderDash: [6, 4], fill: false, tension: 0.3 }
