@@ -39,10 +39,23 @@ The *Methodology & Assumptions* button opens a short and a detailed version of t
 
 A run for a date range can be started by hand: *Actions → Daily BESS Data Update → Run workflow*, with a start and end date. The workflow needs the repository secret `ENTSOE_TOKEN`.
 
+## Rebuilding the styles
+
+After any change that adds or changes a Tailwind class (in `index.html`, `dashboard.js` or `data.js`), rebuild the file from the repository root and upload it with the change:
+
+```
+npx tailwindcss@3.4.17 -c tailwind.config.js -i css/tailwind.in.css -o css/tailwind.css --minify
+```
+
+A class built from pieces in the code (such as `'text-' + colour`) is not seen by the build and must be written whole.
+
 ## Repository layout
 
 ```
 index.html               page (Tailwind + Chart.js)
+css/tailwind.css         the Tailwind styles, prebuilt (never edited by hand; D111)
+css/tailwind.in.css      input of the build
+tailwind.config.js       settings of the build (reads the accent from index.html)
 dashboard.js             page logic, charts, loading sequence
 data.js                  texts in English and Greek, methodology, data loading
 update_data.py           data pipeline (Python)

@@ -39,6 +39,7 @@ Same structure in every hub page, so a fix here alone would make this page diffe
 | H08 | The link back to the hub differs in each repository (size, icon, place) and is small for a finger | all | Open, for the hub-wide pass: the text "Greek Energy Hub" is right, but the icon is 12 px and the tap area is the link only (no 40 px area) |
 | H09 | A page left open in the background shows old data when the user returns | all | **BESS ✓** (batch 32, D103), with a variant of the wording: the page checks `meta.json` (`no-cache`) when the tab becomes visible and every 15 minutes, and reloads when `fetched` is newer, instead of waiting for `next_update` |
 | H10 | Reference documentation: `ARCHITECTURE.md`, `DATA_DICTIONARY.md`, `METHODS.md` | live-greekpower is the pilot (batch 50, D71) | Open. `README.md` brought up to date on 8 Dec 2026. The three files are to be written from the code and the real files after the switch of the Excel reader (D108), then updated with every batch that touches them |
+| H11 | Tailwind is loaded from the play CDN: the CSS is built in the browser on every visit | live-greekpower is the pilot (batch 59, D77) | **BESS ✓** (D111): prebuilt `css/tailwind.css`; every batch that changes a class brings it rebuilt |
 
 ## Hub conventions
 
