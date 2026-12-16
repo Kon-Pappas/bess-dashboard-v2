@@ -91,7 +91,7 @@ Done: frozen-measurement detector, suspect days ignored in the Capacity tab, idl
 
 Next, when there is a reason:
 - Watch how `FROZEN_HOURS = 6` behaves for a few weeks (the owner finds it "many"); lower it only if the data show shorter freezes
-- When a package version is raised: test it first, change `requirements.txt`, and decide then whether to leave the `xlrd` engine (deprecated in pandas 3.1) for `calamine`
+- When a package version is raised: test it first, change `requirements.txt`, and the Excel engine is already `calamine` (D114); after one week of the safety net with no difference, remove the old engine (`xlrd`, deprecated in pandas 3.1) and the comparison
 
 ## Decided on 12 Nov 2026
 

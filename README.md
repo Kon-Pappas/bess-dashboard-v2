@@ -64,7 +64,7 @@ scripts/data_size.py      measures data/historical.json (size, gzip, growth) and
 scripts/test_capacity.py  self-test of capacity.py with synthetic units
 scripts/test_update_dates.py   self-test of the date handling of update_data.py
 scripts/test_mcp_fallback.py   self-test of the IPTO backup for the MCP prices
-scripts/test_excel_shadow.py   self-test of the comparison of the Excel readers (D108)
+scripts/test_excel_shadow.py   self-test of the Excel reader: calamine as main engine with the old engine as safety net (D108, D114)
 scripts/check_curtailment_rule.py  compares the price rule with the ISP surplus hour by hour and gives the monthly layers (the page must give the same numbers)
 data/                    data files written by the pipeline: historical.json, meta.json, capacity.json
 docs/                    decisions, known issues, roadmap
