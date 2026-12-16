@@ -139,7 +139,15 @@ const i18n = {
                 <li><strong class="text-slate-200">Φόρτιση εκτός ωρών πλεονάσματος (γκρι):</strong> θεωρείται arbitrage και δεν μετράει ως απορρόφηση πλεονάσματος.</li>
                 <li><strong class="text-slate-200">Μερίδια απορρόφησης:</strong> το μερίδιο του BESS ή της άντλησης στο θεωρητικό πλεόνασμα, ανά μήνα στα KPI και ανά ημέρα στην επεξήγηση που εμφανίζεται πάνω από τη στήλη. Τα KPI υπολογίζονται μόνο σε ημέρες με πλήρη δεδομένα BESS, άντλησης και ISP.</li>
                 <li><strong class="text-slate-200">«Μέρες πλεονάσματος &gt; ευελιξία»:</strong> ημέρες όπου το υπολειπόμενο πλεόνασμα ξεπέρασε όση ενέργεια απορρόφησαν BESS και άντληση στις ώρες πλεονάσματος. Δεν σημαίνει ότι η ευελιξία είχε εξαντλήσει τη δυναμικότητά της.</li>
-                <li><strong class="text-slate-200">Ωριαίο προφίλ:</strong> μέση ημέρα του μήνα σε ελληνική ώρα, μόνο από ημέρες με δεδομένα και από τις τέσσερις πηγές (BESS, άντληση, ISP, MCP). «Μέρες υψηλού πλεονάσματος» είναι το ανώτερο 25% του μήνα με βάση το ημερήσιο υπολειπόμενο πλεόνασμα.</li>
+                <li data-sec="surplusHourly" style="scroll-margin-top:8px"><strong class="text-slate-200">Ωριαίο προφίλ:</strong> μέση ημέρα του μήνα σε ελληνική ώρα, μόνο από ημέρες με δεδομένα και από τις τέσσερις πηγές (BESS, άντληση, ISP, MCP). «Μέρες υψηλού πλεονάσματος» είναι το ανώτερο 25% του μήνα με βάση το ημερήσιο υπολειπόμενο πλεόνασμα. Τα τέσσερα πλακίδια απαντούν σε δύο διαφορετικά ερωτήματα:
+                    <ul class="list-disc pl-5 mt-2 space-y-2">
+                        <li><strong class="text-slate-200">Μέσο υπολειπόμενο πλεόνασμα:</strong> το πλεόνασμα του ISP που έμεινε αφού απορρόφησαν BESS και άντληση, σε MWh ανά ημέρα, ως μέσος όρος των ημερών που μετράνε.</li>
+                        <li><strong class="text-slate-200">Απορρόφηση πλεονάσματος:</strong> (φόρτιση BESS + φόρτιση άντλησης σε ώρες πλεονάσματος) ÷ (υπολειπόμενο πλεόνασμα + φόρτιση BESS + φόρτιση άντλησης σε ώρες πλεονάσματος). Είναι πάντα από 0 έως 100%. Η άντληση μπαίνει και στον αριθμητή και στον παρονομαστή, γιατί το υπολειπόμενο πλεόνασμα είναι ήδη καθαρό από τη συμβολή και των δύο. Κάτω από τον αριθμό φαίνεται το μερίδιο της κάθε πηγής· το άθροισμά τους είναι το σύνολο. Είναι ο ίδιος ορισμός με τα «Μερίδια απορρόφησης» παραπάνω, εδώ μόνο για ημέρες που έχουν και τιμές MCP, γι' αυτό μπορεί να διαφέρει λίγο.</li>
+                        <li><strong class="text-slate-200">BESS / Άντληση σε ώρες πλεονάσματος:</strong> ποιο μέρος της <em>δικής τους</em> φόρτισης έγινε σε ώρες πλεονάσματος. Δείχνει τον συγχρονισμό με το πλεόνασμα και όχι το μέγεθος της απορρόφησης. Το υπόλοιπο θεωρείται arbitrage, δηλαδή φόρτιση που οδηγείται από την τιμή και όχι από το πλεόνασμα.</li>
+                        <li><strong class="text-slate-200">Γιατί δύο ζεύγη:</strong> μπορούν να πάνε αντίθετα. Μια μονάδα που φορτίζει όλη σε ώρες πλεονάσματος αλλά με μικρή ενέργεια έχει υψηλό συγχρονισμό και μικρή απορρόφηση. Μια μονάδα με μεγάλη ενέργεια και πολύ νυχτερινό arbitrage μπορεί να απορροφά πολύ πλεόνασμα με χαμηλό συγχρονισμό.</li>
+                        <li><strong class="text-slate-200">Γράφημα:</strong> οι στήλες (στοιβαγμένες) είναι η φόρτιση ανά ώρα, μπλε η άντληση και πορτοκαλί η BESS, η ροζ γραμμή το υπολειπόμενο πλεόνασμα, η διακεκομμένη λευκή γραμμή η τιμή MCP και η λεπτή διακεκομμένη το όριο των 5 €/MWh. Η φόρτιση εκτός ωρών πλεονάσματος φαίνεται ως στήλη χωρίς ροζ γραμμή από πάνω της.</li>
+                    </ul>
+                </li>
                 <li><strong class="text-slate-200">Πώς να διαβάζεται:</strong> ενδεικτικά. Οι εξαγωγές δεν περιλαμβάνονται, άρα η απορρόφηση υποτιμάται. Η φόρτιση arbitrage που πέφτει σε ώρες πλεονάσματος μετράει ως απορρόφηση, άρα υπερτιμάται.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="arbitrage" style="scroll-margin-top:8px">Arbitrage P&amp;L</h3>
@@ -212,7 +220,11 @@ const i18n = {
         surplusHourlyAll: "Όλες οι μέρες",
         surplusHourlyHigh: "Μέρες υψηλού πλεονάσματος (άνω 25%)",
         surplusHourlyKpiResidual: "Μέσο υπολειπόμενο πλεόνασμα ISP ανά ημέρα",
-        surplusHourlyKpiRatio: "Φόρτιση ευελιξίας ÷ υπολειπόμενο πλεόνασμα",
+        surplusHourlyKpiAbsorb: "Απορρόφηση πλεονάσματος",
+        surplusHourlyGroupA: "Πόσο πλεόνασμα απορροφήθηκε",
+        surplusHourlyGroupB: "Πόσο συγχρονισμένη είναι η φόρτιση με τις ώρες πλεονάσματος",
+        surplusHourlyGuide: "Το πρώτο ζεύγος δείχνει πόσο από το πλεόνασμα απορροφήθηκε, το δεύτερο πόση από τη φόρτιση έπεσε στις ώρες πλεονάσματος. Τα δύο μπορούν να διαφέρουν πολύ.",
+        surplusHourlyHow: "Πώς διαβάζεται →",
         surplusHourlyKpiBess: "BESS σε ώρες πλεονάσματος",
         surplusHourlyKpiPump: "Άντληση σε ώρες πλεονάσματος",
         surplusHourlyEmpty: "Δεν υπάρχουν αρκετά ωριαία δεδομένα για τον επιλεγμένο μήνα.",
@@ -494,7 +506,15 @@ const i18n = {
                 <li><strong class="text-slate-200">Charging outside surplus hours (grey):</strong> treated as arbitrage and not counted as surplus absorption.</li>
                 <li><strong class="text-slate-200">Absorption shares:</strong> the share of BESS or pumped hydro in the theoretical surplus, monthly in the KPIs and daily in the tooltip. KPIs use only days with complete BESS, pumped hydro and ISP data.</li>
                 <li><strong class="text-slate-200">“Days residual &gt; flex”:</strong> days when the residual exceeded the energy absorbed by BESS and Pumped hydro in surplus hours. It does not mean flexibility had used up its capacity.</li>
-                <li><strong class="text-slate-200">Hourly profile:</strong> average day of the month in Greek local time, using only days with data from all four sources (BESS, pumped hydro, ISP, MCP). “High-surplus days” are the top 25% of the month by daily residual.</li>
+                <li data-sec="surplusHourly" style="scroll-margin-top:8px"><strong class="text-slate-200">Hourly profile:</strong> average day of the month in Greek local time, using only days with data from all four sources (BESS, pumped hydro, ISP, MCP). “High-surplus days” are the top 25% of the month by daily residual. The four tiles answer two different questions:
+                    <ul class="list-disc pl-5 mt-2 space-y-2">
+                        <li><strong class="text-slate-200">Average residual surplus:</strong> the ISP surplus that was left after BESS and pumped hydro had absorbed theirs, in MWh per day, averaged over the days used.</li>
+                        <li><strong class="text-slate-200">Surplus absorbed:</strong> (BESS charging + pumped hydro charging in surplus hours) ÷ (residual surplus + BESS charging + pumped hydro charging in surplus hours). It is always between 0 and 100%. Pumped hydro goes into both the numerator and the denominator, because the residual surplus is already net of what both absorbed. The line under the number gives each source’s share; together they add up to the total. This is the same definition as the “Absorption shares” above, here only for days that also have MCP prices, so it can differ slightly.</li>
+                        <li><strong class="text-slate-200">BESS / Pumped hydro in surplus hours:</strong> the part of <em>their own</em> charging that happened in surplus hours. It shows how well charging lines up with the surplus, not how large the absorption was. The rest is treated as arbitrage, charging driven by price rather than by surplus.</li>
+                        <li><strong class="text-slate-200">Why two pairs:</strong> they can move in opposite directions. A unit that charges entirely in surplus hours but with little energy has a high alignment and a small absorption. A unit with a lot of energy and plenty of night-time arbitrage can absorb a lot of surplus with a low alignment.</li>
+                        <li><strong class="text-slate-200">Chart:</strong> the stacked columns are charging per hour, blue for pumped hydro and orange for BESS, the pink line is the residual surplus, the dashed white line is the MCP price and the thin dashed line is the €5/MWh threshold. Charging outside surplus hours shows up as a column with no pink line above it.</li>
+                    </ul>
+                </li>
                 <li><strong class="text-slate-200">How to read it:</strong> indicative. Exports are not included, so absorption is understated. Arbitrage charging that falls in surplus hours counts as absorption, so it is overstated.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="arbitrage" style="scroll-margin-top:8px">Arbitrage P&amp;L</h3>
@@ -567,7 +587,11 @@ const i18n = {
         surplusHourlyAll: "All days",
         surplusHourlyHigh: "High-surplus days (top 25%)",
         surplusHourlyKpiResidual: "Avg ISP residual / day",
-        surplusHourlyKpiRatio: "Flex charging ÷ residual",
+        surplusHourlyKpiAbsorb: "Surplus absorbed",
+        surplusHourlyGroupA: "How much surplus was absorbed",
+        surplusHourlyGroupB: "How well charging lines up with surplus hours",
+        surplusHourlyGuide: "The first pair of tiles shows how much of the surplus was absorbed; the second pair shows how much of the charging fell in surplus hours. The two can differ a lot.",
+        surplusHourlyHow: "How to read it →",
         surplusHourlyKpiBess: "BESS in surplus hours",
         surplusHourlyKpiPump: "Pumped hydro in surplus hours",
         surplusHourlyEmpty: "Not enough hourly data for the selected month.",
@@ -837,6 +861,8 @@ function setLang(lang) {
     const setTxt = (id, txt) => { const e = document.getElementById(id); if (e && txt !== undefined) e.innerText = txt; };
     setTxt('surplusHourlyTitle', t.surplusHourlyTitle);
     setTxt('surplusHourlySub', t.surplusHourlySub);
+    setTxt('surplusHourlyGuide', t.surplusHourlyGuide);
+    setTxt('surplusHourlyHow', t.surplusHourlyHow);
     setTxt('optHourlyAll', t.surplusHourlyAll);
     setTxt('optHourlyHigh', t.surplusHourlyHigh);
 

@@ -1123,13 +1123,22 @@ function renderSurplusHourlyProfile() {
             <div class="text-xl font-bold ${color}">${value}</div>
             <div class="text-[10px] text-slate-500">${sub}</div>
         </div>`;
-    const flexPerDay = (sumBess + sumPump) / n;
+    // Απορρόφηση: ίδιος ορισμός με τα «Μερίδια απορρόφησης» του tab. Το υπολειπόμενο πλεόνασμα είναι ήδη καθαρό από BESS ΚΑΙ άντληση,
+    // άρα το αρχικό πλεόνασμα = υπολειπόμενο + BESS + άντληση (σε ώρες πλεονάσματος) και η άντληση μπαίνει σε αριθμητή και παρονομαστή (D112).
+    const initialSurplus = sumSurp + bessIn + pumpIn;
+    const pct1 = v => (isFinite(v) ? v.toFixed(1) + '%' : '–');
+    const bessShare = initialSurplus > 0 ? Math.round(bessIn / initialSurplus * 1000) / 10 : NaN;
+    const pumpShare = initialSurplus > 0 ? Math.round(pumpIn / initialSurplus * 1000) / 10 : NaN;   // το σύνολο = άθροισμα των δύο εμφανιζόμενων μεριδίων
+    const el = lang === 'el';
+    const group = (title, inner) => `<div class="col-span-2"><div class="text-[11px] font-semibold text-slate-300 mb-1.5">${title}</div><div class="grid grid-cols-2 gap-3">${inner}</div></div>`;
     if (kpiBox) {
         kpiBox.innerHTML =
-            tile(t.surplusHourlyKpiResidual || 'Avg ISP residual / day', fmt(sumSurp / n) + ' MWh', n + (lang === 'el' ? ' ημέρες' : ' days'), 'text-fuchsia-400') +
-            tile(t.surplusHourlyKpiRatio || 'Flex charging ÷ residual', pct(sumSurp > 0 ? (flexPerDay / (sumSurp / n)) * 100 : NaN), fmt(flexPerDay) + ' MWh / ' + (lang === 'el' ? 'ημέρα' : 'day'), 'text-slate-200') +
-            tile(t.surplusHourlyKpiBess || 'BESS in surplus hours', pct(sumBess > 0 ? (bessIn / sumBess) * 100 : NaN), (lang === 'el' ? 'της φόρτισης BESS' : 'of BESS charging'), 'text-orange-400') +
-            tile(t.surplusHourlyKpiPump || 'Pumped hydro in surplus hours', pct(sumPump > 0 ? (pumpIn / sumPump) * 100 : NaN), (lang === 'el' ? 'της φόρτισης άντλησης' : 'of pumped hydro charging'), 'text-blue-400');
+            group(t.surplusHourlyGroupA || 'How much surplus was absorbed',
+                tile(t.surplusHourlyKpiResidual || 'Avg ISP residual / day', fmt(sumSurp / n) + ' <span class="text-xs font-semibold">MWh</span>', n + (el ? ' ημέρες' : ' days'), 'text-fuchsia-400') +
+                tile(t.surplusHourlyKpiAbsorb || 'Surplus absorbed', pct1(bessShare + pumpShare), (el ? 'BESS ' : 'BESS ') + pct1(bessShare) + ' · ' + (el ? 'άντληση ' : 'pumped hydro ') + pct1(pumpShare), 'text-slate-200')) +
+            group(t.surplusHourlyGroupB || 'How well charging lines up with surplus hours',
+                tile(t.surplusHourlyKpiBess || 'BESS in surplus hours', pct(sumBess > 0 ? (bessIn / sumBess) * 100 : NaN), (el ? 'της φόρτισης BESS έγινε σε ώρες πλεονάσματος' : 'of BESS charging fell in surplus hours'), 'text-orange-400') +
+                tile(t.surplusHourlyKpiPump || 'Pumped hydro in surplus hours', pct(sumPump > 0 ? (pumpIn / sumPump) * 100 : NaN), (el ? 'της φόρτισης άντλησης έγινε σε ώρες πλεονάσματος' : 'of pumped hydro charging fell in surplus hours'), 'text-blue-400'));
     }
 
     // --- Γράφημα ---
