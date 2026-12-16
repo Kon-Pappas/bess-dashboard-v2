@@ -1411,6 +1411,92 @@ function renderSpreadCard(selectedDate) {
             }
         }
     });
+    renderSpreadUnits(month);
+}
+
+// ==========================================
+// Ανά μονάδα: δυνητικό P&L έναντι διαθέσιμου spread (D113)
+// ==========================================
+// Για κάθε μονάδα με σταθερά χαρακτηριστικά (capacity.json): μέσο ημερήσιο δυνητικό P&L (SCADA × MCP, όπως στον ημερήσιο πίνακα) ανά MWh
+// χωρητικότητας, δίπλα στο spread ενός κύκλου για τη διάρκειά της, στις ΙΔΙΕΣ ημέρες. Μόνο ημέρες όπου η μονάδα κινήθηκε (όριο όπως στο capacity.py).
+// Μονάδα που δούλεψε λιγότερο από τις μισές ημέρες του μήνα δείχνει «–» και σημείωση. Μηνιαίο, όχι ημερήσιο: μία ημέρα με ενέργεια από
+// την προηγούμενη (SoC carryover) δίνει παραπλανητικά νούμερα, που στον μήνα εξισορροπούνται.
+const DUR_COLOURS = { 2: '#38bdf8', 3: '#c084fc', 4: '#fbbf24' };     // 2 και 4 όπως στο γράφημα spread
+const durColour = (n) => DUR_COLOURS[n] || '#94a3b8';
+
+function spreadUnitStats(u, month, mcpDays, rowsOfUnit) {
+    const E = u.energy_mwh, N = u.class_h;
+    const tau = Math.max(u.tau_mwh || 2.5, 0.015 * (u.power_mw || 0));
+    const dates = Object.keys(rowsOfUnit).filter(d => mcpDays[d]).sort();
+    let act = 0, pnl = 0, chg = 0, spr = 0, sus = 0;
+    // ύποπτες ημέρες (παγωμένο SCADA) μένουν στα επίσημα νούμερα (διακόπτης ποιότητας κλειστός), αλλά σημειώνονται
+    const susIdx = (typeof dqOn !== 'undefined' && !dqOn && typeof dqIndex === 'function') ? dqIndex() : null;
+    dates.forEach(d => {
+        const p = mcpDays[d], n = p.length;
+        const v = hourlyRowToArray(rowsOfUnit[d], n);
+        if (!v.some(x => Math.abs(x) >= tau)) return;                 // ημέρα χωρίς κίνηση: δεν μετράει
+        const prevP = mcpDays[prevDateString(d)];
+        const prevLast = prevP ? prevP[prevP.length - 1] : p[0];      // όπως στον ημερήσιο πίνακα
+        const al = alignMcpToScadaHours(p, prevLast, (typeof mcpShiftEnabled !== 'undefined' && mcpShiftEnabled));
+        let day = 0, c = 0;
+        for (let i = 0; i < n; i++) { day += v[i] * al[i]; if (v[i] < 0) c += -v[i]; }
+        act++; pnl += day; chg += c; spr += bestSpread(p, N).val;
+        if (susIdx && susIdx.has(u.unit + '|' + d)) sus++;
+    });
+    return { n: dates.length, act, sus, pnl: act ? pnl / act / E : 0, cyc: act ? chg / act / E : 0, spread: act ? spr / act : 0 };
+}
+
+function renderSpreadUnits(month) {
+    const box = document.getElementById('spreadUnits');
+    if (!box) return;
+    const T = TT();
+    box.innerHTML = '';
+    if (typeof capacityData === 'undefined' || !capacityData) return;
+    const dayOf = (r) => String(r["Ημερομηνία"] || r["date"] || '').substring(0, 10);
+    const mcpDays = {};
+    getMcpData().forEach(r => { const d = dayOf(r); if (d && d.substring(0, 7) === month || d && d === prevDateString(month + '-01')) { const p = mcpDayPrices(r); if (p) mcpDays[d] = p; } });
+    const byUnit = {};
+    getHourlyData().forEach(r => {
+        const d = dayOf(r), u = r["Μονάδα BESS"] || r["unit"];
+        if (!d || d.substring(0, 7) !== month || !u || u === 'TOTAL BESS') return;
+        (byUnit[u] = byUnit[u] || {})[d] = r;
+    });
+    const eligible = (u) => u.status === 'stable' && !u.provisional && u.energy_mwh && u.class_h;
+    const units = capacityData.units.filter(eligible).sort((a, b) => a.class_h - b.class_h || b.energy_mwh - a.energy_mwh || a.unit.localeCompare(b.unit));
+    const skipped = capacityData.units.filter(u => !eligible(u)).map(u => u.unit).sort();
+    const rows = [];
+    units.forEach(u => {
+        const st = spreadUnitStats(u, month, mcpDays, byUnit[u.unit] || {});
+        if (st.n > 0) rows.push({ u, st });
+    });
+    if (!rows.length) return;
+    const el = currentLang === 'el';
+    const dash = '–';
+    const body = rows.map(({ u, st }) => {
+        const col = durColour(u.class_h);
+        const out = st.n - st.act;
+        const shown = st.act > 0 && st.act * 2 >= st.n;
+        const pill = `<span class="inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap" style="color:${col};background:${col}22;border:1px solid ${col}66">${escapeHtml(classLabel(u.class_h))}</span>`;
+        const outTxt = fillTpl(T.spreadUnitsOut, { o: out, n: st.n });
+        const daysTxt = out > 0 ? `<span class="text-amber-300" title="${escapeHtml(outTxt)}">${fillTpl(T.spreadUnitsDays, { a: st.act, n: st.n })}</span>` : String(st.n);
+        const sub = !shown ? `<div class="text-[11px] text-amber-300/90 mt-1">${escapeHtml(outTxt)}</div>`
+            : `<div class="md:hidden text-[11px] text-slate-500 mt-1">${fillTpl(T.spreadUnitsMobile, { d: daysTxt, c: fmtN(st.cyc, 2) })}</div>`;
+        const unitCell = `<td class="p-2 md:p-3 text-left" style="border-left:3px solid ${col}"><div class="flex items-center gap-1.5 md:gap-2 whitespace-nowrap"><span class="font-bold text-slate-300">${escapeHtml(u.unit)}</span>${pill}</div>${sub}</td>`;
+        if (!shown) {
+            return `<tr class="opacity-70">${unitCell}<td class="p-3 hidden md:table-cell text-right text-amber-300" style="font-variant-numeric:tabular-nums">${fillTpl(T.spreadUnitsDays, { a: st.act, n: st.n })}</td><td class="p-3 hidden md:table-cell text-right text-slate-500">${dash}</td><td class="p-2 md:p-3 text-right text-slate-500">${dash}</td><td class="p-2 md:p-3 text-right text-slate-500">${dash}</td></tr>`;
+        }
+        const warn = st.sus > 0 ? ` <span class="text-amber-300 cursor-help" title="${escapeHtml(fillTpl(T.spreadUnitsSuspect, { k: st.sus }))}">⚠</span>` : '';
+        return `<tr>${unitCell}<td class="p-3 text-right hidden md:table-cell" style="font-variant-numeric:tabular-nums">${daysTxt}</td>` +
+            `<td class="p-3 text-right hidden md:table-cell" style="font-variant-numeric:tabular-nums">${fmtN(st.cyc, 2)}</td>` +
+            `<td class="p-2 md:p-3 text-right font-semibold text-lime-400" style="font-variant-numeric:tabular-nums">${fmtN(st.pnl, 0)}${warn}</td>` +
+            `<td class="p-2 md:p-3 text-right" style="font-variant-numeric:tabular-nums;color:${col}">${fmtN(st.spread, 0)}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<h3 class="text-base font-semibold text-slate-200 mb-1">${escapeHtml(fillTpl(T.spreadUnitsTitle, { m: fmtMonth(month) }))}</h3>` +
+        `<p class="text-xs text-slate-400 mb-3">${escapeHtml(T.spreadUnitsSub)}</p>` +
+        `<div class="overflow-x-auto"><table class="w-full text-sm text-slate-300"><thead class="text-xs text-slate-400 border-b border-slate-700"><tr>` +
+        `<th class="p-2 md:p-3 text-left">${escapeHtml(T.spreadUnitsColUnit)}</th><th class="p-3 text-right hidden md:table-cell">${escapeHtml(T.spreadUnitsColDays)}</th><th class="p-3 text-right hidden md:table-cell">${escapeHtml(T.spreadUnitsColCycles)}</th>` +
+        `<th class="p-2 md:p-3 text-right"><span class="hidden md:inline">${escapeHtml(T.spreadUnitsColPnl)}</span><span class="md:hidden">${escapeHtml(T.spreadUnitsColPnlShort)}</span></th><th class="p-2 md:p-3 text-right"><span class="hidden md:inline">${escapeHtml(T.spreadUnitsColSpread)}</span><span class="md:hidden">${escapeHtml(T.spreadUnitsColSpreadShort)}</span></th></tr></thead><tbody class="divide-y divide-slate-700">${body}</tbody></table></div>` +
+        `<p class="text-[11px] text-slate-500 mt-3">${escapeHtml(T.spreadUnitsNote)}${skipped.length ? ' ' + escapeHtml(fillTpl(T.spreadUnitsSkipped, { u: skipped.join(', ') })) : ''}</p>`;
 }
 
 function renderArbitrageTab() {
