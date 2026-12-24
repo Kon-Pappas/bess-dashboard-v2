@@ -1,7 +1,6 @@
 import os
 import json
 import math
-import numbers
 import time
 import requests
 import pandas as pd
@@ -131,147 +130,39 @@ def _sheet_has_marker(df, markers):
     return False
 
 
-def _read_excel_smart(content, markers=(), prefer_sheets=(), engine=None):
-    """Διαβάζει το σωστό φύλλο του αρχείου. Επιστρέφει (πίνακας, κινητήρας).
+# D115: κύριος και μοναδικός κινητήρας ανάγνωσης Excel ο calamine (πριν: xlrd για .xls, openpyxl για .xlsx, D108/D114).
+EXCEL = {"files": 0, "err": 0}
+
+
+def read_excel_smart(content, markers=(), prefer_sheets=()):
+    """Διαβάζει το σωστό φύλλο του αρχείου (με τον calamine, και για .xls και για .xlsx) και επιστρέφει τον πίνακα.
 
     ΣΗΜΑΝΤΙΚΟ: η σειρά των φύλλων ΔΕΝ είναι σταθερή. Σε αρχεία πριν τις 18/6 το πρώτο φύλλο είναι το
     «XDO_METADATA» (μεταδεδομένα του Oracle BI Publisher, χωρίς δεδομένα) και τα δεδομένα βρίσκονται στο
     «System_Production». Γι' αυτό δεν διαβάζουμε ποτέ «το πρώτο φύλλο»: παραλείπουμε το XDO_METADATA και
     διαλέγουμε το φύλλο που περιέχει τα markers."""
-    xl = pd.ExcelFile(BytesIO(content), engine=engine) if engine else pd.ExcelFile(BytesIO(content))
-    names = [n for n in xl.sheet_names if not str(n).upper().startswith("XDO_METADATA")]
-    ordered = [n for n in prefer_sheets if n in names] + [n for n in names if n not in prefer_sheets]
-    first_df = None
-    for name in ordered:
-        df = pd.read_excel(xl, sheet_name=name, header=None)
-        if first_df is None:
-            first_df = df
-        if _sheet_has_marker(df, markers):
-            return df, xl.engine
-    return first_df, xl.engine
-
-
-def read_excel_smart(content, markers=(), prefer_sheets=()):
-    """D114: κύριος κινητήρας ο calamine, με τον παλιό κινητήρα (xlrd για .xls, openpyxl για .xlsx) ως δίχτυ ασφαλείας.
-    Το αρχείο διαβάζεται και με τους δύο και οι πίνακες συγκρίνονται κελί προς κελί (τιμή ΚΑΙ είδος κελιού). Αν συμφωνούν,
-    επιστρέφεται ο πίνακας του calamine· αν διαφέρουν, αν ο calamine αποτύχει ή λείπει το πακέτο, επιστρέφεται ο πίνακας
-    του παλιού κινητήρα (όπως πριν την αλλαγή) και το log το γράφει. Έτσι η αλλαγή δεν μπορεί να αλλάξει δεδομένα.
-    EXCEL_ENGINE=legacy επαναφέρει την παλιά λειτουργία (επιστρέφει πάντα τον παλιό κινητήρα, ο calamine μόνο ελέγχεται)."""
-    df_ref, engine = _read_excel_smart(content, markers, prefer_sheets)
-    status, df_cal = _shadow_check(content, markers, prefer_sheets, df_ref, engine)
-    if os.environ.get("EXCEL_ENGINE", "calamine").strip().lower() == "legacy":
-        return df_ref
-    if status == "same":
-        SHADOW["used"]["calamine"] += 1
-        return df_cal
-    if df_ref is not None:
-        SHADOW["used"]["legacy"] += 1
-    return df_ref
-
-
-# ---------------------------------------------------------------------
-# D108/D114: έλεγχος xlrd/openpyxl ↔ calamine. Το pandas θα αφαιρέσει τον κινητήρα xlrd (προειδοποίηση «Pandas4Warning»).
-# Από το D114 κύριος κινητήρας είναι ο calamine· ο παλιός κινητήρας διαβάζει το ίδιο αρχείο ως δίχτυ ασφαλείας και το log λέει
-# αν οι δύο πίνακες συμφωνούν. Αν δεν συμφωνούν (ή ο calamine αποτύχει), χρησιμοποιείται ο πίνακας του παλιού κινητήρα·
-# ο έλεγχος δεν μπορεί να αλλάξει δεδομένα ούτε να σταματήσει την ενημέρωση.
-# ---------------------------------------------------------------------
-SHADOW = {"files": 0, "same": 0, "diff": 0, "err": 0, "engines": {}, "missing": False, "used": {"calamine": 0, "legacy": 0}}
-
-
-def _norm_cell(x):
-    """Κείμενο σύγκρισης ενός κελιού: κενά/NaN → '', αριθμοί (και ακέραιοι/δεκαδικοί) με 9 σημαντικά ψηφία, ημερομηνίες ISO."""
-    if x is None:
-        return ""
+    EXCEL["files"] += 1
     try:
-        if pd.isna(x):
-            return ""
-    except (TypeError, ValueError):
-        pass
-    if isinstance(x, bool):
-        return str(x)
-    if isinstance(x, (int, float)):
-        return f"{float(x):.9g}"
-    if hasattr(x, "isoformat"):
-        t = x.isoformat()
-        return t[:-9] if t.endswith("T00:00:00") else t
-    return str(x).strip()
+        xl = pd.ExcelFile(BytesIO(content), engine="calamine")
+        names = [n for n in xl.sheet_names if not str(n).upper().startswith("XDO_METADATA")]
+        ordered = [n for n in prefer_sheets if n in names] + [n for n in names if n not in prefer_sheets]
+        first_df = None
+        for name in ordered:
+            df = pd.read_excel(xl, sheet_name=name, header=None)
+            if first_df is None:
+                first_df = df
+            if _sheet_has_marker(df, markers):
+                return df
+        return first_df
+    except Exception:
+        EXCEL["err"] += 1
+        raise
 
 
-def _cell_kind(x):
-    """Είδος κελιού: e κενό (και κείμενο μόνο από κενά), n αριθμός, d ημερομηνία/ώρα, s κείμενο, b λογική τιμή.
-    Το «5» ως κείμενο και το 5 ως αριθμός έχουν ίδιο κείμενο σύγκρισης αλλά διαφορετικό είδος· το πιάνουμε εδώ."""
-    if _norm_cell(x) == "":
-        return "e"
-    if isinstance(x, bool):
-        return "b"
-    if isinstance(x, numbers.Number):
-        return "n"
-    if hasattr(x, "isoformat"):
-        return "d"
-    return "s"
-
-
-def _frames_diff(a, b):
-    """(αριθμός κελιών που διαφέρουν, σύνολο κελιών, παράδειγμα) ή (None, ..) όταν τα σχήματα διαφέρουν."""
-    if a.shape != b.shape:
-        return None, a.size, f"σχήμα {a.shape} ≠ {b.shape}"
-    na, nb = a.map(_norm_cell).values, b.map(_norm_cell).values
-    ka, kb = a.map(_cell_kind).values, b.map(_cell_kind).values
-    bad = (na != nb) | (ka != kb)
-    n = int(bad.sum())
-    ex = ""
-    if n:
-        rows, cols = bad.nonzero()
-        r, c = int(rows[0]), int(cols[0])
-        ex = f"π.χ. γραμμή {r}, στήλη {c}: '{na[r][c]}' ({ka[r][c]}) ≠ '{nb[r][c]}' ({kb[r][c]})"
-    return n, a.size, ex
-
-
-def _shadow_check(content, markers, prefer_sheets, df, engine):
-    """Διαβάζει το αρχείο και με τον calamine και τον συγκρίνει με τον πίνακα του παλιού κινητήρα.
-    Επιστρέφει (κατάσταση, πίνακας calamine): 'same' (ίδιοι), 'diff', 'err', 'missing' ή 'skip'· ο πίνακας μόνο όταν 'same'."""
-    if os.environ.get("SHADOW_EXCEL", "1") == "0" or df is None:
-        return "skip", None
-    try:
-        SHADOW["files"] += 1
-        SHADOW["engines"][engine] = SHADOW["engines"].get(engine, 0) + 1
-        try:
-            import python_calamine  # noqa: F401
-        except ImportError:
-            SHADOW["missing"] = True
-            return "missing", None
-        try:
-            df2, _e = _read_excel_smart(content, markers, prefer_sheets, engine="calamine")
-        except Exception as exc:
-            SHADOW["err"] += 1
-            print(f"   ⚠ Έλεγχος calamine: δεν διαβάστηκε το αρχείο ({type(exc).__name__}: {str(exc)[:80]})")
-            return "err", None
-        if df2 is None:
-            SHADOW["err"] += 1
-            print("   ⚠ Έλεγχος calamine: δεν βρέθηκε πίνακας")
-            return "err", None
-        n, total, ex = _frames_diff(df, df2)
-        if n == 0:
-            SHADOW["same"] += 1
-            return "same", df2
-        SHADOW["diff"] += 1
-        print(f"   ⚠ Έλεγχος calamine: διαφορά με τον {engine}: {'διαφορετικό σχήμα' if n is None else str(n) + ' κελιά από ' + str(total)} ({ex}) — χρησιμοποιείται ο {engine}")
-        return "diff", None
-    except Exception as exc:   # ο έλεγχος δεν πρέπει ποτέ να σταματήσει την ενημέρωση
-        print(f"   ⚠ Έλεγχος calamine: απρόσμενο σφάλμα ({type(exc).__name__})")
-        return "err", None
-
-
-def print_shadow_summary():
-    if SHADOW["files"] == 0:
+def print_excel_summary():
+    if EXCEL["files"] == 0:
         return
-    eng = ", ".join(f"{k} {v}" for k, v in sorted(SHADOW["engines"].items()))
-    if SHADOW["missing"]:
-        print(f"ℹ Έλεγχος calamine: το πακέτο python-calamine δεν είναι εγκατεστημένο ({SHADOW['files']} αρχεία, {eng}).")
-        return
-    u = SHADOW["used"]
-    print(f"ℹ Έλεγχος calamine: {SHADOW['files']} αρχεία ({eng}) · ίδια {SHADOW['same']} · με διαφορές {SHADOW['diff']} · σφάλμα calamine {SHADOW['err']}"
-          f" · χρησιμοποιήθηκε: calamine {u['calamine']}, παλιός κινητήρας {u['legacy']}")
+    print(f"ℹ Excel (calamine): {EXCEL['files']} αρχεία · σφάλματα ανάγνωσης {EXCEL['err']}")
 
 
 def fetch_admie_excel(date_str, category, markers=(), prefer_sheets=()):
@@ -790,7 +681,7 @@ def main():
 
     save_data(db)
     write_meta(datetime.now(timezone.utc))
-    print_shadow_summary()
+    print_excel_summary()
 
     # Εκτίμηση ισχύος / ενέργειας / διάρκειας ανά μονάδα (μόνο από SCADA). Δεν πρέπει ποτέ να χαλά την ενημέρωση των δεδομένων.
     try:

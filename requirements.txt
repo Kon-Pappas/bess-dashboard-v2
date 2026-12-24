@@ -3,14 +3,11 @@
 requests==2.34.2
 pandas==3.1.0
 numpy==2.4.6
-openpyxl==3.1.5
-xlrd==2.0.2
-python-calamine==0.10.0   # κύριος κινητήρας Excel από το D114 (ο xlrd/openpyxl μένει ως δίχτυ ασφαλείας)
+python-calamine==0.10.0   # ο μοναδικός κινητήρας ανάγνωσης Excel (.xls και .xlsx) από το D115
 # εξαρτήσεις των παραπάνω
 charset_normalizer==3.5.2
 idna==3.20
 urllib3==2.8.0
 certifi==2026.10.23
 python-dateutil==4.0.0
-et_xmlfile==2.0.0
 tzdata==2026.6
