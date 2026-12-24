@@ -68,7 +68,7 @@ scripts/test_excel_shadow.py   self-test of the Excel reader (calamine only; the
 scripts/check_docs.py    checks that the docs match the code and the data files (references, paths, fields, constants; D116)
 scripts/check_curtailment_rule.py  compares the price rule with the ISP surplus hour by hour and gives the monthly layers (the page must give the same numbers)
 data/                    data files written by the pipeline: historical.json, meta.json, capacity.json
-docs/                    architecture, data dictionary, decisions, known issues, roadmap
+docs/                    architecture, data dictionary, methods, decisions, known issues, roadmap
 .github/workflows/       the update workflow
 ```
 
@@ -76,6 +76,7 @@ docs/                    architecture, data dictionary, decisions, known issues,
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the pieces fit, who writes which file, what to do when a source fails
 - [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md): every field of the three data files
+- [docs/METHODS.md](docs/METHODS.md): every calculation, with the numbers of the code (a reference; the methodology window of the page is in `data.js`)
 - [docs/DECISIONS.md](docs/DECISIONS.md): what was decided and why
 - [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): open problems
 - [docs/ROADMAP.md](docs/ROADMAP.md): next steps

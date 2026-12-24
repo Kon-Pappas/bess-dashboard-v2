@@ -16,7 +16,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ["README.md", "docs/ARCHITECTURE.md", "docs/DATA_DICTIONARY.md", "docs/METHODS.md"]
-PLANNED = {"METHODS.md"}   # D116: written in the next batch; this line goes away with it
 HOUR = re.compile(r"^\d{1,2}:00$")
 problems, n_checks = [], 0
 
@@ -70,8 +69,6 @@ for d, text in docs.items():
         if not (("/" in tok or tok.endswith(EXT)) and not re.search(r"[<>*…\[\]{}=:]|YYYY", tok)):
             continue
         if tok.startswith(("http", "//")) or tok.endswith("/"):
-            continue
-        if tok in PLANNED:
             continue
         cands = [ROOT / tok] + [ROOT / sub / tok for sub in ("data", "docs", "scripts", "css")]
         check(any(c.exists() for c in cands), f"{d}: the file `{tok}` does not exist")
@@ -164,8 +161,46 @@ TEXT_CHECKS = [
     (dd, r"first day after the (\d+)th \*\*active\*\* day", C["COMMISSIONING_DAYS"], "COMMISSIONING_DAYS"),
 ]
 meth = docs.get("docs/METHODS.md", "")
-if meth:
-    TEXT_CHECKS += []   # the constants quoted in METHODS.md are added here when that file exists
+
+
+def js_constants(rel):
+    return {k: float(v) for k, v in re.findall(r"^const ([A-Z_]+) = (-?[\d.]+);", read(rel), re.M)}
+
+
+J = js_constants("dashboard.js")
+TEXT_CHECKS += [
+    (meth, r"η = ([\d.]+) % \(`SPREAD_ETA`", J["SPREAD_ETA"] * 100, "SPREAD_ETA"),
+    (meth, r"\*\*≤ (\d+) €/MWh\*\*", J["CURTAILMENT_PRICE_THRESHOLD"], "CURTAILMENT_PRICE_THRESHOLD"),
+    (meth, r"at least (\d+) MWh \(`SURPLUS_HOUR_MIN_MWH`\)", J["SURPLUS_HOUR_MIN_MWH"], "SURPLUS_HOUR_MIN_MWH"),
+    (meth, r"(\d+)th percentile \(`SURPLUS_HIGH_DAY_PERCENTILE`\)", J["SURPLUS_HIGH_DAY_PERCENTILE"] * 100, "SURPLUS_HIGH_DAY_PERCENTILE"),
+    (meth, r"`max\(([\d.]+), [\d.]+ % × P99\)`", C["TAU"], "TAU"),
+    (meth, r"`max\([\d.]+, ([\d.]+) % × P99\)`", C["TAU_SHARE"] * 100, "TAU_SHARE"),
+    (meth, r"up to (\d+) idle hours \(`GAP`\)", C["GAP"], "GAP"),
+    (meth, r"between ([\d.]+) and [\d.]+\.", C["RTE_MIN"], "RTE_MIN"),
+    (meth, r"between [\d.]+ and ([\d.]+)\.", C["RTE_MAX"], "RTE_MAX"),
+    (meth, r"the (\d+)(?:st|nd|rd|th) highest value from three", C["ASSURED_N"], "ASSURED_N"),
+    (meth, r"first (\d+) \*\*active\*\* days", C["COMMISSIONING_DAYS"], "COMMISSIONING_DAYS"),
+    (meth, r"a baseline of (\d+) days", C["BASELINE_DAYS"], "BASELINE_DAYS"),
+    (meth, r"days and (\d+) valid cycles", C["BASELINE_CYCLES"], "BASELINE_CYCLES"),
+    (meth, r"`int\(d \+ ([\d.]+)\)`", C["CLASS_TOL"], "CLASS_TOL"),
+    (meth, r"none below ([\d.]+) h", C["MIN_CLASS_H"], "MIN_CLASS_H"),
+    (meth, r"at least (\d+) % above the previous level \(`UPGRADE`\)", C["UPGRADE"] * 100, "UPGRADE"),
+    (meth, r"within (\d+) days are merged into one \(`MERGE_DAYS`\)", C["MERGE_DAYS"], "MERGE_DAYS"),
+    (meth, r"in (\d+) or more units within", C["SHARED_MIN_UNITS"], "SHARED_MIN_UNITS"),
+    (meth, r"units within (\d+) days is flagged", C["SHARED_DAYS"], "SHARED_DAYS"),
+    (meth, r"\*frozen\* \((\d+) or more consecutive hours", C["FROZEN_HOURS"], "FROZEN_HOURS"),
+    (meth, r"at least (\d+) % of the unit's P99", C["FROZEN_SHARE"] * 100, "FROZEN_SHARE"),
+    (meth, r"above ([\d.]+) times the unit's P99", C["SPIKE_RATIO"], "SPIKE_RATIO"),
+    (meth, r"and (\d+) active hours\.", C["SPIKE_MIN_HOURS"], "SPIKE_MIN_HOURS"),
+    (meth, r"moves at least (\d+) % of the unit's cycle energy", C["MEANINGFUL_SHARE"] * 100, "MEANINGFUL_SHARE"),
+    (meth, r"`max\((\d+), longest earlier pause", C["PAUSE_MIN_DAYS"], "PAUSE_MIN_DAYS"),
+    (meth, r"earlier pause in the last (\d+) days", C["PAUSE_HISTORY_DAYS"], "PAUSE_HISTORY_DAYS"),
+    (meth, r"at least (\d+) meaningful days in the 14 before", C["PAUSE_MIN_ACTIVE"], "PAUSE_MIN_ACTIVE"),
+    (meth, r"shared by (\d+) or more working units", C["SHARED_WEAK_UNITS"], "SHARED_WEAK_UNITS"),
+    (meth, r"until it has (\d+) meaningful days in a row", C["WATCH_EXIT_DAYS"], "WATCH_EXIT_DAYS"),
+    (meth, r"re-reads the last (\d+) days only", U["DAYS_TO_FETCH"], "DAYS_TO_FETCH"),
+    (meth, r"began \(([\d]+ \w+ \d{4})\)", "18 Jun 2026", "SCADA start text"),
+]
 for text, rx, real, label in TEXT_CHECKS:
     m = re.search(rx, text)
     if not m:
