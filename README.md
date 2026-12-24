@@ -22,7 +22,7 @@ The *Methodology & Assumptions* button opens a short and a detailed version of t
 
 **Suspect readings.** When a day or a month has a flagged SCADA reading (for example a frozen value) a ⚠ bar appears with the switch "Without them" (off by default: the official figures). Rules: `docs/DECISIONS.md` D86–D91.
 
-**Pipeline.** `update_data.py` runs from the workflow (started only from cron-job.org at 07:04); the Python packages are pinned in `requirements.txt` (D92). Checks (run from the repository root): `python3 scripts/test_capacity.py`, `python3 scripts/test_update_dates.py`, `python3 scripts/test_mcp_fallback.py` and `python3 scripts/test_excel_shadow.py`.
+**Pipeline.** `update_data.py` runs from the workflow (started only from cron-job.org at 07:04); the Python packages are pinned in `requirements.txt` (D92). Checks (run from the repository root): `python3 scripts/test_capacity.py`, `python3 scripts/test_update_dates.py`, `python3 scripts/test_mcp_fallback.py` and `python3 scripts/test_excel_shadow.py`. `python3 scripts/check_docs.py` checks that the documentation still matches the code and the data files (D116).
 
 ## Data sources
 
@@ -65,14 +65,17 @@ scripts/test_capacity.py  self-test of capacity.py with synthetic units
 scripts/test_update_dates.py   self-test of the date handling of update_data.py
 scripts/test_mcp_fallback.py   self-test of the IPTO backup for the MCP prices
 scripts/test_excel_shadow.py   self-test of the Excel reader (calamine only; the file name is historical, D115)
+scripts/check_docs.py    checks that the docs match the code and the data files (references, paths, fields, constants; D116)
 scripts/check_curtailment_rule.py  compares the price rule with the ISP surplus hour by hour and gives the monthly layers (the page must give the same numbers)
 data/                    data files written by the pipeline: historical.json, meta.json, capacity.json
-docs/                    decisions, known issues, roadmap
+docs/                    architecture, data dictionary, decisions, known issues, roadmap
 .github/workflows/       the update workflow
 ```
 
 ## Documentation
 
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the pieces fit, who writes which file, what to do when a source fails
+- [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md): every field of the three data files
 - [docs/DECISIONS.md](docs/DECISIONS.md): what was decided and why
 - [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): open problems
 - [docs/ROADMAP.md](docs/ROADMAP.md): next steps
