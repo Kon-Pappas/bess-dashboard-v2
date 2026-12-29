@@ -130,7 +130,7 @@ const i18n = {
                 <li><strong class="text-slate-200">Υποκατάσταση θερμικών, ανώτατο:</strong> υποθέτει ότι κάθε MWh αποφόρτισης BESS υποκαθιστά ακριβότερη θερμική παραγωγή (φυσικό αέριο ή λιγνίτη). Είναι ανώτατο όριο, γιατί η ενέργεια που φορτίστηκε από ακριβές ώρες απλώς μεταφέρεται σε άλλη ώρα.</li>
                 <li><strong class="text-slate-200">Υποκατάσταση θερμικών, καθαρή εκτίμηση:</strong> μετράει μόνο την ενέργεια που φορτίστηκε με τιμή ≤ 5 €/MWh (ο πυρήνας της αποφυγής περικοπών, όχι το ενημερωτικό στρώμα) επί την απόδοση του μήνα (εκφόρτιση ÷ φόρτιση όλων των μονάδων). Υποθέτει ότι η ενέργεια των μπαταριών εκφορτίζεται αναλογικά με το πώς φορτίστηκε.</li>
                 <li><strong class="text-slate-200">Αποφυγή περικοπών ΑΠΕ, πυρήνας:</strong> φόρτιση σε ώρες με τιμή MCP ≤ 5 €/MWh, δηλαδή όταν η παραγωγή ΑΠΕ ξεπερνά όσα μπορεί να απορροφήσει η αγορά και η τιμή πέφτει περίπου στο μηδέν. Τότε το ISP δείχνει σχεδόν πάντα πλεόνασμα (στα δεδομένα Ιουνίου–Νοεμβρίου 2026, έως 11/11, στο 99% αυτών των ωρών). Το όριο των 5 € είναι σταθερό.</li>
-                <li><strong class="text-slate-200">Ενημερωτικό στρώμα (δεν προσμετράται):</strong> φόρτιση σε ώρες που το ISP δείχνει υπολειπόμενο πλεόνασμα (τουλάχιστον 1 MWh) αλλά η τιμή είναι πάνω από 5 €. Δεν το προσμετράμε ως αποφυγή περικοπών, γιατί η τιμή δεν δείχνει πίεση από ΑΠΕ: σε ώρες ηλιοφάνειας με πλεόνασμα ISP, η ένδειξη περικοπής του live-greekpower (πτώση του ποσοστού ΑΠΕ) εμφανίστηκε στο 34% των ωρών με τιμή ≤ 5 € και μόλις στο 6–8% των ωρών με τιμή > 5 € (Σεπ–Δεκ 2026), και τον Νοέμβριο η πλειονότητα αυτής της φόρτισης έγινε με τιμές πάνω από 100 €. Η ένδειξη του live είναι ευρετική και δεν είναι επίσημο στοιχείο περικοπής. Δεν γνωρίζουμε αν μέρος του πλεονάσματος περικόπηκε τελικά. Το tooltip το δείχνει σε ζώνες τιμής (5–50, 50–100, > 100 €/MWh). Η φόρτιση σε ώρες χωρίς πλεόνασμα και με υψηλή τιμή (π.χ. νυχτερινό arbitrage) δεν μετράει.</li>
+                <li><strong class="text-slate-200">Ενημερωτικό στρώμα (δεν προσμετράται):</strong> φόρτιση σε ώρες που το ISP δείχνει υπολειπόμενο πλεόνασμα (τουλάχιστον 1 MWh) αλλά η τιμή είναι πάνω από 5 €. Δεν το προσμετράμε ως αποφυγή περικοπών, γιατί η τιμή δεν δείχνει πίεση από ΑΠΕ: σε ώρες ηλιοφάνειας με πλεόνασμα ISP, η ένδειξη περικοπής του live-greekpower (πτώση του ποσοστού ΑΠΕ) εμφανίστηκε στο 34% των ωρών με τιμή ≤ 5 € και μόλις στο 6–8% των ωρών με τιμή > 5 € (Σεπ–Δεκ 2026), και τον Νοέμβριο η πλειονότητα αυτής της φόρτισης έγινε με τιμές πάνω από 100 €. Η ένδειξη του live είναι ευρετική και δεν είναι επίσημο στοιχείο περικοπής. Δεν γνωρίζουμε αν μέρος του πλεονάσματος περικόπηκε τελικά. Το tooltip το δείχνει σε ζώνες τιμής (5–50, 50–100, > 100 €/MWh). Η φόρτιση σε ώρες χωρίς πλεόνασμα και με υψηλή τιμή (π.χ. νυχτερινό arbitrage) δεν μετράει. Τον Δεκέμβριο 2026 (έως 28/12) η τιμή δεν έπεσε ποτέ στα 5 € ή λιγότερο, ενώ το ISP έδειξε πλεόνασμα σε 158 ώρες (118 με τιμή πάνω από 100 € και 47 νυχτερινές): γι' αυτό ο πυρήνας είναι 0 και η κάρτα δείχνει δίπλα τη φόρτιση σε ώρες πλεονάσματος, ως δεύτερο, ξεχωριστό νούμερο. Δεν γνωρίζουμε γιατί το ISP δείχνει πλεόνασμα σε υψηλές τιμές, και οι ώρες αυτές είναι συχνά και οι φθηνότερες της ημέρας, όπου μια μπαταρία θα φόρτιζε ούτως ή άλλως: το νούμερο δεν αποδεικνύει ότι η φόρτιση μείωσε το πλεόνασμα.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="surplus" style="scroll-margin-top:8px">Πλεόνασμα &amp; ευελιξία</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -381,7 +381,11 @@ const i18n = {
         layerBand1: "5–50 €/MWh", layerBand2: "50–100 €/MWh", layerBand3: "> 100 €/MWh",
         toTop: "Επιστροφή επάνω: ημερομηνία, μεθοδολογία και καρτέλες",
         kpiNetSub: "καθαρή εκτίμηση: {v} MWh",
-        kpiUpToSub: "δεν προσμετρώνται {v} MWh σε ώρες πλεονάσματος ISP με τιμή > 5 €",
+        kpiUpToSub: "πυρήνας: φόρτιση με τιμή ≤ 5 €/MWh",
+        kpiExtLabel: "Φόρτιση σε ώρες πλεονάσματος ISP με τιμή > 5 €",
+        kpiExtVal: "{v} MWh · {p}% της φόρτισης του μήνα",
+        kpiExtNote: "Δεν προσμετράται: η τιμή δεν επιβεβαιώνει κίνδυνο περικοπής.",
+        kpiExtLink: "Απορρόφηση πλεονάσματος →",
         capChangeUp: "Αναβάθμιση",
         capPending: "Προς επιβεβαίωση",
         capChangePower: "Ισχύς",
@@ -512,7 +516,7 @@ const i18n = {
                 <li><strong class="text-slate-200">Thermal displacement, upper bound:</strong> assumes every MWh of BESS discharge displaces more expensive thermal generation (gas or lignite). It is an upper bound, because energy charged in expensive hours is only moved to another hour.</li>
                 <li><strong class="text-slate-200">Thermal displacement, net estimate:</strong> counts only the energy charged at a price ≤ €5/MWh (the core of the avoided curtailment, not the informative layer) times the efficiency of the month (discharge ÷ charge of all units). It assumes that the energy of the batteries is discharged in proportion to how it was charged.</li>
                 <li><strong class="text-slate-200">Avoided RES curtailment, core:</strong> charging in hours with an MCP price ≤ €5/MWh, i.e. when RES output exceeds what the market can absorb and the price falls to about zero. The ISP then almost always shows a surplus (in the June–November 2026 data, to 11/11, in 99% of those hours). The €5 threshold is fixed.</li>
-                <li><strong class="text-slate-200">Informative layer (not counted):</strong> charging in hours when the ISP shows a residual surplus (at least 1 MWh) but the price is above €5. We do not count it as avoided curtailment because the price does not show RES pressure: in sunny hours with an ISP surplus, the curtailment hint of live-greekpower (a drop in the RES share) appeared in 34% of the hours with a price ≤ €5 and in only 6–8% of the hours with a price > €5 (Sep–Dec 2026), and in November most of this charging happened at prices above €100. The live hint is a heuristic and not official curtailment data. We do not know whether part of the surplus was finally curtailed. The tooltip shows it in price bands (€5–50, €50–100, > €100/MWh). Charging in hours without a surplus and with a high price (e.g. overnight arbitrage) does not count.</li>
+                <li><strong class="text-slate-200">Informative layer (not counted):</strong> charging in hours when the ISP shows a residual surplus (at least 1 MWh) but the price is above €5. We do not count it as avoided curtailment because the price does not show RES pressure: in sunny hours with an ISP surplus, the curtailment hint of live-greekpower (a drop in the RES share) appeared in 34% of the hours with a price ≤ €5 and in only 6–8% of the hours with a price > €5 (Sep–Dec 2026), and in November most of this charging happened at prices above €100. The live hint is a heuristic and not official curtailment data. We do not know whether part of the surplus was finally curtailed. The tooltip shows it in price bands (€5–50, €50–100, > €100/MWh). Charging in hours without a surplus and with a high price (e.g. overnight arbitrage) does not count. In December 2026 (to 28 Dec) the price never fell to €5 or below, while the ISP showed a surplus in 158 hours (118 at a price above €100 and 47 overnight): this is why the core is 0 and the card shows, next to it, the charging in surplus hours as a second, separate figure. We do not know why the ISP shows a surplus at high prices, and these hours are often also the cheapest of the day, when a battery would charge anyway: the figure does not prove that the charging reduced the surplus.</li>
             </ul>
             <h3 class="mt-4 mb-2 text-xs font-bold text-acc-400" data-sec="surplus" style="scroll-margin-top:8px">Surplus &amp; Flexibility</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-400">
@@ -763,7 +767,11 @@ const i18n = {
         layerBand1: "€5–50/MWh", layerBand2: "€50–100/MWh", layerBand3: "> €100/MWh",
         toTop: "Back to top: date, methodology and tabs",
         kpiNetSub: "net estimate: {v} MWh",
-        kpiUpToSub: "{v} MWh not counted, in ISP surplus hours with a price > €5",
+        kpiUpToSub: "core: charging at a price ≤ €5/MWh",
+        kpiExtLabel: "Charging in ISP surplus hours at a price > €5",
+        kpiExtVal: "{v} MWh · {p}% of the month's charging",
+        kpiExtNote: "Not counted: the price does not confirm a curtailment risk.",
+        kpiExtLink: "Surplus absorption →",
         capChangeUp: "Upgrade",
         capPending: "To be confirmed",
         capChangePower: "Power",

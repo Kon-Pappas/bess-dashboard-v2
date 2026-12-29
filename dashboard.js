@@ -748,6 +748,15 @@ function updateMonthlyDashboard() {
     const netSub = fillTpl(T.kpiNetSub, { v: formatMWh(netNow) }), upSub = fillTpl(T.kpiUpToSub, { v: formatMWh(ce) });
     put('kpiMonthlyDischargeSub', netSub); put('kpiMonthlyDischargeSub_mob', netSub);
     put('kpiMonthlyChargeSub', upSub);     put('kpiMonthlyChargeSub_mob', upSub);
+    // Δεύτερος αριθμός (27/12/2026): η φόρτιση σε ώρες πλεονάσματος ISP με τιμή > 5 € δεν προσμετράται, αλλά φαίνεται δίπλα στον πυρήνα, με παραπομπή στην καρτέλα απορρόφησης
+    const extPct = monthCharge > 0 ? Math.round(100 * ce / monthCharge) : 0;
+    const extHtml = ce > 0
+        ? `<div>${T.kpiExtLabel}</div>`
+          + `<div class="mt-1"><span class="text-base font-semibold text-orange-300">${fillTpl(T.kpiExtVal, { v: formatMWh(ce), p: extPct })}</span></div>`
+          + `<div class="mt-1 text-slate-500">${T.kpiExtNote}</div>`
+          + `<div class="mt-2"><button type="button" onclick="switchTab('surplus')" class="underline decoration-dotted underline-offset-2 text-emerald-400 hover:text-emerald-300">${T.kpiExtLink}</button></div>`
+        : '';
+    ['kpiMonthlyExt', 'kpiMonthlyExt_mob'].forEach(id => { const el = document.getElementById(id); if (!el) return; el.innerHTML = extHtml; el.classList.toggle('hidden', !extHtml); });
 
     renderMonthlyCharts(labels, dates, S);
 }

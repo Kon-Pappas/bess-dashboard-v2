@@ -43,6 +43,7 @@ All from SCADA charge and discharge and the aligned MCP.
 - **Avoided curtailment, core:** charging (MWh, hours with SCADA < 0) in hours where the aligned MCP is **≤ 5 €/MWh**
   (`CURTAILMENT_PRICE_THRESHOLD`). In the data of Jun–Nov 2026 (to 11 Nov) the ISP shows a surplus in 99 % of these hours. The 5 € limit is fixed.
 - **Information layer (not counted):** charging in hours with an ISP residual surplus of at least 1 MWh (`SURPLUS_HOUR_MIN_MWH`) but a price above 5 €. Split by price into 5–50, 50–100 and above 100 €/MWh for the tooltip. It is not counted because the price does not show renewable pressure there (D107).
+  **Second figure on the card (D119):** the total of this layer is shown under the core, with its share of the month's charging (`ext` ÷ the month's charge, rounded), and a link to the Surplus tab. It is never added to the core, to the net displacement or to the gross figure. In December 2026 (to 28 Dec) there were 0 hours with a price ≤ 5 € and 158 hours with an ISP surplus (118 above 100 €/MWh, 47 overnight), so the core is 0 and the second figure is 26,892 MWh (45 % of the charging). The reason for a surplus at a high price is open (K17), and these hours are often also the cheapest of the day, so the figure does not prove that the charging reduced the surplus.
 - **Net displacement:** `min(gross, core × η)` accumulated by day, with η = (discharge ÷ charge of all units in the month, at most 1). It assumes the energy discharges in the same proportion as it was charged.
 
 ## 4. Surplus & flexibility tab (D55, D112)
